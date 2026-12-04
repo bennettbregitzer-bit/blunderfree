@@ -3,6 +3,7 @@ import GameList from './GameList.jsx';
 import Review from './Review.jsx';
 import Welcome from './Welcome.jsx';
 import Puzzles from './Puzzles.jsx';
+import Insights from './Insights.jsx';
 import { backend } from './backend/index.js';
 import { saveProfile } from './backend/browser.js';
 import { APP_NAME } from '../core/brand.mjs';
@@ -21,6 +22,7 @@ export default function App() {
   const go = (p) => { history.pushState(null, '', p); setPath(p); window.scrollTo(0, 0); };
   const gameId = path.match(/^\/game\/([\w-]+)/)?.[1];
   const puzzleTab = path.match(/^\/puzzles(?:\/(\w+))?/);
+  const insights = path.startsWith('/insights');
   const needsProfile = me?.mode === 'browser' && !me.profile?.chesscom && !me.profile?.lichess;
   const onSave = async (p) => { saveProfile(p); setMe(await api.me()); setEditing(false); };
 
@@ -33,21 +35,19 @@ export default function App() {
             <span className="font-display text-[24px] font-semibold tracking-tight text-[#f1e9dc]">{APP_NAME}</span>
           </button>
           <nav className="ml-1 flex gap-1 lg:ml-4">
-            {[['Games', !puzzleTab, '/'], ['Puzzles', !!puzzleTab, '/puzzles']].map(([label, on, to]) => (
+            {[['Games', !puzzleTab && !insights, '/'], ['Puzzles', !!puzzleTab, '/puzzles'], ['Insights', insights, '/insights']].map(([label, on, to]) => (
               <button key={label} onClick={() => go(to)} className={`tap rounded-lg px-2.5 text-[13px] font-semibold transition lg:px-3 ${on ? 'text-[#e3c891]' : 'text-[#7d7266] hover:text-[#ddd3c4]'}`}>{label}</button>
             ))}
           </nav>
-          <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
-          {me?.mode === 'browser' && !needsProfile && !gameId && !puzzleTab && (
-            <button onClick={() => setEditing(true)} className="tap ml-auto rounded-lg px-3 text-[13px] font-semibold text-[#a09382] hover:text-[#e3c891] lg:ml-2">Accounts</button>
-          )}
+          <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
         </div>
       </header>
       {!me ? null
         : puzzleTab ? <Puzzles api={api} me={me} go={go} tab={puzzleTab[1]} />
+        : insights && !needsProfile && !editing ? <Insights api={api} me={me} go={go} />
         : needsProfile || editing ? <Welcome profile={me.profile} onSave={onSave} onCancel={editing ? () => setEditing(false) : null} />
         : gameId ? <Review key={gameId} id={gameId} go={go} api={api} me={me} />
-        : <GameList go={go} api={api} me={me} />}
+        : <GameList go={go} api={api} me={me} onAccounts={me.mode === 'browser' ? () => setEditing(true) : null} />}
     </>
   );
 }

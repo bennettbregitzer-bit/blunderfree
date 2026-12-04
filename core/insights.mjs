@@ -52,7 +52,8 @@ export function gameStats(a) {
 export function openingFamily(name) {
   const s = String(name || '').split(':')[0].replace(/\s+\d+\..*$/, '').trim();
   const known = s.match(/^(.*?(?:Opening|Defense|Defence|Gambit|Game|Attack|System))\b/);
-  return (known ? known[1] : s) || 'Unknown';
+  const family = known ? known[1] : s;
+  return !family || /^undefined$/i.test(family) ? 'Unnamed opening' : family;
 }
 
 const DAY_PARTS = [['Morning', 5, 12], ['Afternoon', 12, 17], ['Evening', 17, 22], ['Night', 22, 29]];

@@ -64,3 +64,38 @@ test('puzzles from games: only your own errors, from the position before the mov
   assert.ok(closeEnough(ps[0], { cp: 25 }));
   assert.ok(!closeEnough(ps[0], { mate: 1 }));
 });
+
+import { openingFamily, gameStats, summarize } from '../core/insights.mjs';
+
+test('insights: opening families group variations together', () => {
+  assert.equal(openingFamily('Sicilian Defense: Najdorf Variation'), 'Sicilian Defense');
+  assert.equal(openingFamily('Queens Pawn Opening 1...d6 2.Bf4'), 'Queens Pawn Opening');
+  assert.equal(openingFamily('Undefined'), 'Unnamed opening');
+  assert.equal(openingFamily(''), 'Unnamed opening');
+});
+
+test('insights: errors land in the right phase and piece, and records add up', () => {
+  const start = new Chess().fen();
+  const a = {
+    id: 'y', startFen: start, accuracy: { w: 80, b: 60 },
+    game: { color: 'white', result: 'win', timeControl: '180+0', timeClass: 'blitz', endTime: 1 },
+    moves: [
+      { ply: 1, color: 'w', uci: 'e2e4', san: 'e4', cls: 'book', clock: 179 },
+      { ply: 2, color: 'b', uci: 'e7e5', san: 'e5', cls: 'book', clock: 179 },
+      { ply: 3, color: 'w', uci: 'f1c4', san: 'Bc4', cls: 'blunder', clock: 5 },
+    ],
+  };
+  const s = gameStats(a);
+  assert.equal(s.moves, 2);
+  assert.equal(s.errors, 1);
+  assert.equal(s.phaseErrors.Opening, 1);
+  assert.deepEqual(s.pieceErrors, { Bishop: 1 });
+  assert.equal(s.pressureErrors, 1);
+  const g = (result, color) => ({ result, color, how: 'resigned', opening: 'Italian Game', endTime: 1, myRating: 800 });
+  const r = summarize([g('win', 'white'), g('loss', 'white'), g('draw', 'black')], [s]);
+  assert.equal(r.record.games, 3);
+  assert.equal(r.record.score, 0.5);
+  assert.equal(r.byColor.white.games, 2);
+  assert.equal(r.openings[0].name, 'Italian Game');
+  assert.equal(r.reviewed.accuracy, 80);
+});

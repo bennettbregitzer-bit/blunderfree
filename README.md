@@ -1,6 +1,6 @@
 # BlunderFree
 
-Free game review for chess.com and Lichess. Stockfish labels every move the way you are used to (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows the best move and its line on the board, and explains in plain words what each mistake cost. Then it turns your mistakes into puzzles. No account, no limits, no subscription.
+Free game review for chess.com and Lichess. Stockfish labels every move the way you are used to (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows the best move and its line on the board, and explains in plain words what each mistake cost. Then it turns your mistakes into puzzles and shows the patterns across all your games. No account, no limits, no subscription.
 
 Two ways to use it:
 
@@ -20,6 +20,15 @@ Type your chess.com and/or Lichess username. Your games come straight from chess
 - **Rush.** Three minutes, puzzles getting harder, three strikes.
 
 Progress is saved on your device. `scripts/build-puzzles.mjs` rebuilds the puzzle set from the latest Lichess file.
+
+## Insights
+
+Patterns across up to six months of games, filtered by time control and period:
+
+- Rating over time, results by color, score by opening family (as White and as Black), how your games end, and score by time of day. These come from every game, reviewed or not.
+- From reviewed games: average accuracy, blunders per game, errors per 10 moves in the opening, middlegame and endgame, which piece you moved when you erred, and how many of your errors came in time trouble. When the numbers are strong enough, it names your biggest leak in one sentence.
+
+Every chart has a table view with the same numbers.
 
 ## Self-hosted, with the AI coach
 
@@ -63,7 +72,7 @@ A move is judged by how much of your winning chance it gives up (expected points
 | `public/openings/` | Opening names from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0) |
 | `public/puzzles/` | Puzzles from the Lichess puzzle database (CC0), one file per 100 rating points |
 
-`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker, puzzles). `npm run dev` serves the site with live reload on port 5178.
+`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker, puzzles, insights). `npm run dev` serves the site with live reload on port 5178.
 
 ## Not affiliated
 

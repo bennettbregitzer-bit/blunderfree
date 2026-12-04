@@ -4,7 +4,7 @@ import { parseGameRef } from '../core/sources.mjs';
 
 const TC = ['all', 'blitz', 'rapid', 'bullet', 'classical', 'daily'];
 
-export default function GameList({ go, api, me }) {
+export default function GameList({ go, api, me, onAccounts }) {
   const [games, setGames] = useState(null);
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
@@ -32,7 +32,10 @@ export default function GameList({ go, api, me }) {
     <div className="mx-auto max-w-[1180px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 lg:px-8 lg:pt-10">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="whitespace-pre text-[11px] font-bold uppercase tracking-[.2em] text-[#c9a66b]">{who}</p>
+          <p className="flex flex-wrap items-baseline gap-x-3 text-[11px] font-bold uppercase tracking-[.2em] text-[#c9a66b]">
+            <span className="whitespace-pre">{who}</span>
+            {onAccounts && <button onClick={onAccounts} className="normal-case tracking-normal text-[12px] font-semibold text-[#7d7266] underline-offset-2 hover:text-[#e3c891] hover:underline">Change</button>}
+          </p>
           <h1 className="mt-1 font-display text-[44px] leading-none text-[#f1e9dc] lg:text-[56px]">Pick a game</h1>
           {games && <p className="mt-2 text-[14px] text-[#8f8374]">Last 20 shown: <span className="text-[#8dbb5a]">{record.win} wins</span>, <span className="text-[#e0646a]">{record.loss} losses</span>, {record.draw} draws</p>}
         </div>

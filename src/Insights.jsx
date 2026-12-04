@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { summarize } from '../core/insights.mjs';
 
-// Win / draw / loss: a two-sided scale with a neutral middle, checked for colour-blind separation
-// on this surface. Labels and a legend always go with them, so colour is never the only cue.
+// Win / draw / loss: a two-sided scale with a neutral middle, checked for color-blind separation
+// on this surface. Labels and a legend always go with them, so color is never the only cue.
 const WDL = { win: '#6f9e43', draw: '#c4b8a3', loss: '#c0433d' };
 const WDL_TEXT = { win: '#10140c', draw: '#14110f', loss: '#fff' };
 const BRASS = '#c9a66b';
@@ -10,7 +10,7 @@ const SURFACE = '#151210';
 const HOW = { checkmated: 'Checkmate', resigned: 'Resignation', timeout: 'On time', abandoned: 'Abandoned', timevsinsufficient: 'Time vs. no material', agreed: 'Agreed' };
 const PERIODS = [[30, '30 days'], [90, '90 days'], [183, '6 months']];
 const pct = (x) => (x == null ? '·' : `${Math.round(x * 100)}%`);
-const pill = (on) => `tap shrink-0 rounded-full px-4 text-[13px] font-semibold capitalize transition ${on ? 'bg-[#c9a66b] text-[#1a1410]' : 'bg-[#1c1815] text-[#a09382] ring-1 ring-[#2e2722] hover:text-[#ece4d8]'}`;
+const pill = (on) => `tap shrink-0 rounded-full px-4 text-[13px] font-semibold transition ${on ? 'bg-[#c9a66b] text-[#1a1410]' : 'bg-[#1c1815] text-[#a09382] ring-1 ring-[#2e2722] hover:text-[#ece4d8]'}`;
 
 export default function Insights({ api, me, go }) {
   const [games, setGames] = useState(null);
@@ -44,7 +44,7 @@ export default function Insights({ api, me, go }) {
   return (
     <Page>
       <div className="scroll-thin flex gap-1.5 overflow-x-auto">
-        {['all', ...tcs].map((t) => <button key={t} onClick={() => setTc(t)} className={pill(tc === t)}>{t === 'all' ? 'All games' : t}</button>)}
+        {['all', ...tcs].map((t) => <button key={t} onClick={() => setTc(t)} className={pill(tc === t)}>{t === 'all' ? 'All games' : t[0].toUpperCase() + t.slice(1)}</button>)}
         <span className="mx-1 w-px shrink-0 bg-[#2e2722]" />
         {PERIODS.map(([d, label]) => <button key={d} onClick={() => setDays(d)} className={pill(days === d)}>{label}</button>)}
       </div>
@@ -69,7 +69,7 @@ export default function Insights({ api, me, go }) {
             table={{ head: ['Date', 'Rating', 'Opponent', 'Result'], rows: view.rating.slice().reverse().map((p) => [new Date(p.t * 1000).toLocaleDateString(), p.r, p.opp, p.result]) }}>
             <RatingChart points={view.rating} />
           </Card>
-          <Card title="Results by colour" table={{ head: ['Colour', 'Games', 'Win', 'Draw', 'Loss', 'Score'], rows: ['white', 'black'].map((c) => [c, view.byColor[c].games, view.byColor[c].win, view.byColor[c].draw, view.byColor[c].loss, pct(view.byColor[c].score)]) }}>
+          <Card title="Results by color" table={{ head: ['Color', 'Games', 'Win', 'Draw', 'Loss', 'Score'], rows: ['white', 'black'].map((c) => [c, view.byColor[c].games, view.byColor[c].win, view.byColor[c].draw, view.byColor[c].loss, pct(view.byColor[c].score)]) }}>
             <div className="space-y-5 pt-1">
               {['white', 'black'].map((c) => (
                 <div key={c}>
@@ -123,7 +123,7 @@ export default function Insights({ api, me, go }) {
               <Bars color={BRASS} max={Math.max(0.5, ...R.phases.map((p) => p.per10 || 0))} rows={R.phases.map((p) => ({ label: p.phase, value: p.per10 || 0, text: p.per10 == null ? '·' : p.per10.toFixed(1), tip: `${p.errors} errors in ${p.moves} moves`, faint: p.moves < 30 }))} />
               <p className="mt-3 text-[12px] text-[#6f655a]">Opening is the first 12 moves; endgame starts when six or fewer pieces besides kings and pawns are left.</p>
             </Card>
-            <Card title="By piece moved" sub="Which piece you moved when you erred" table={{ head: ['Piece', 'Errors'], rows: R.pieces.map((p) => [p.piece, p.errors]) }}>
+            <Card title="By piece moved" sub="Errors by piece" table={{ head: ['Piece', 'Errors'], rows: R.pieces.map((p) => [p.piece, p.errors]) }}>
               <Bars color={BRASS} max={Math.max(1, ...R.pieces.map((p) => p.errors))} rows={R.pieces.map((p) => ({ label: p.piece, value: p.errors, text: String(p.errors), tip: `${p.errors} error${p.errors === 1 ? '' : 's'} moving a ${p.piece.toLowerCase()}` }))} />
             </Card>
             <Card title="Time trouble" sub="Under 10% of your starting time">
@@ -250,7 +250,7 @@ function Openings({ openings }) {
         </div>
       </div>
       <table className="w-full text-[13px]">
-        <thead><tr className="text-left text-[11.5px] text-[#6f655a]"><th className="pb-2 font-semibold">Opening</th><th className="pb-2 text-right font-semibold">Games</th><th className="w-[34%] pb-2 pl-3 font-semibold">Results</th><th className="pb-2 text-right font-semibold">Score</th></tr></thead>
+        <thead><tr className="text-left text-[11.5px] text-[#6f655a]"><th className="pb-2 font-semibold">Opening</th><th className="pb-2 text-right font-semibold">Games</th><th className="w-[22%] pb-2 pl-3 font-semibold sm:w-[34%]">Results</th><th className="pb-2 text-right font-semibold">Score</th></tr></thead>
         <tbody>
           {rows.map((o) => (
             <tr key={o.name} className="border-t border-[#2e2722]">
