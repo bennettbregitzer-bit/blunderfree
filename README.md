@@ -27,7 +27,7 @@ The self-hosted version adds:
 Needs [Node.js](https://nodejs.org) 22+, [Stockfish](https://stockfishchess.org/download/) (`brew install stockfish` on a Mac), and for the coach, [Claude Code](https://claude.com/claude-code) signed in to a paid Claude plan.
 
 ```bash
-git clone <this repo> blunderfree && cd blunderfree
+git clone https://github.com/bennettbregitzer-bit/blunderfree && cd blunderfree
 npm install
 npm run build
 npm start                      # http://127.0.0.1:5177
