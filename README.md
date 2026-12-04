@@ -1,0 +1,65 @@
+# BlunderFree
+
+Free game review for chess.com and Lichess. Stockfish labels every move the way you are used to (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows the best move and its line on the board, and explains in plain words what each mistake cost. No account, no limits, no subscription.
+
+Two ways to use it:
+
+| | For | Engine | AI coach | Your data |
+|---|---|---|---|---|
+| **The website** | anyone | Stockfish 19, running in your browser | no | stays in your browser |
+| **Self-hosted** (this repo on your computer) | technical users | native Stockfish, faster and deeper | yes, with your own Claude subscription | stays on your computer |
+
+## The website
+
+Type your chess.com and/or Lichess username. Your games come straight from chess.com's and Lichess's public APIs, Stockfish reviews them inside the page (about 10 to 30 seconds a game on a laptop, longer on a phone), and the reviews are saved on your device. Nothing is sent anywhere else, and there is no server.
+
+## Self-hosted, with the AI coach
+
+The self-hosted version adds:
+
+- **An AI coach** (Claude, through Claude Code, on your own subscription: no API key, no per-question cost). It writes a summary and a lesson for each game, a one-line "why" for every move, and answers questions about any position, drawing its answers on the board as lines and arrows.
+- **Honesty guardrails.** Language models get chess wrong. The coach never states a line from memory: it has to check every line with Stockfish and a legality checker before writing it, and the server checks every line again before showing it. A line that fails goes back to the coach once to fix; if it still fails, it is removed.
+- **A notebook.** Say "log that" and the coach adds a lesson or pattern to `LOG.md`. It reads your recent notebook and your player profile before every game, so it can say "this is the third game in a row you threw a winning position".
+- **Background reviews.** Every 3 minutes it checks for games you finished in the last 24 hours and reviews them, so a game is ready before you open it.
+
+### Run it
+
+Needs [Node.js](https://nodejs.org) 22+, [Stockfish](https://stockfishchess.org/download/) (`brew install stockfish` on a Mac), and for the coach, [Claude Code](https://claude.com/claude-code) signed in to a paid Claude plan.
+
+```bash
+git clone <this repo> blunderfree && cd blunderfree
+npm install
+npm run build
+npm start                      # http://127.0.0.1:5177
+```
+
+On first start it creates `player/` from `player.example/`. Edit `player/profile.json` (your name and usernames) and `player/context.md` (your rating, openings, usual mistakes: the coach reads it). To keep your files somewhere else, set `CHESS_HOME=/path/to/folder`.
+
+The server listens on your own computer only. To use it from your phone, share it over a private network such as Tailscale. Do not expose it to the internet: the coach runs commands on your computer (only its two checking tools, but still).
+
+Settings, as environment variables: `PORT`, `CHESS_HOME`, `STOCKFISH` (engine path), `REVIEW_DEPTH` (default 16), `COACH_MODEL` (default opus), `WATCH=off`, `WATCH_MINUTES`, `REVIEW_WINDOW_HOURS`.
+
+## How moves are labelled
+
+A move is judged by how much of your winning chance it gives up (expected points, 0 to 1), on a curve flattened for your rating, the method chess.com describes publicly. Best 0, Excellent up to 0.02, Good 0.05, Inaccuracy 0.10, Mistake 0.20, Blunder above. Brilliant: a sound piece sacrifice that was the best or nearly best move, when you were not already winning anyway. Great: the only move that keeps the result. Miss: your opponent just erred and you gave it back. Book: a named opening position, and only while the moves stay sound. chess.com's exact curve is not published, so labels sometimes differ from theirs by one step. Accuracy uses Lichess's published formula.
+
+## How it is built
+
+| Folder | What |
+|---|---|
+| `core/` | Shared by the website and the server: move labels (`classify.mjs`), the review pass, chess.com and Lichess fetching, board tags and the line checker |
+| `src/` | The site (React, Tailwind, the Lichess chessground board). `src/backend/` picks the backend: a self-hosted server if one answers, otherwise everything in the browser (add `?browser` to force it) |
+| `server/` | The self-hosted server: native Stockfish over UCI, the coach, background reviews, the coach's two tools (`check.mjs`, `log.mjs`) |
+| `coach/COACH.md` | The coach's instructions. Put your own `COACH.md` in your home folder to override it |
+| `public/engine/` | Stockfish 19 lite compiled to WebAssembly ([stockfish.js](https://github.com/nmrugg/stockfish.js), GPL-3.0) |
+| `public/openings/` | Opening names from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0) |
+
+`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker). `npm run dev` serves the site with live reload on port 5178.
+
+## Not affiliated
+
+BlunderFree is not affiliated with chess.com or Lichess. It reads their public game APIs, the same data anyone can download.
+
+## License
+
+GPL-3.0, because it builds on Stockfish and chessground, which are GPL-3.0.

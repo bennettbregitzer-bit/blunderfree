@@ -1,0 +1,4 @@
+node_modules/
+dist/
+player/
+.env
