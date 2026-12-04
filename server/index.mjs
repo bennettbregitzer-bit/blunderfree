@@ -3,12 +3,14 @@
 // network like Tailscale, never by opening it to the Wi-Fi or the internet.
 import express from 'express';
 import { existsSync } from 'node:fs';
+import { readdir } from 'node:fs/promises';
 import { Chess } from 'chess.js';
 import { Engine } from './engine.mjs';
 import { recentGames, loadGame } from './games.mjs';
 import { ensureHome, profile } from './home.mjs';
 import { APP_NAME } from '../core/brand.mjs';
-import { analyzeGame, cachedAnalysis, book } from './analyze.mjs';
+import { analyzeGame, cachedAnalysis, book, ANALYSIS_DIR } from './analyze.mjs';
+import { minePuzzles } from '../core/puzzles.mjs';
 import { coachNotes, loadCoach, ask, MODEL, deskCommand } from './coach.mjs';
 import { uciToSan } from '../core/classify.mjs';
 import { whiteScore, formatScore } from '../core/lines.mjs';
@@ -99,6 +101,17 @@ app.post('/api/game/:id/ask', async (req, res) => {
     send({ type: 'answer', message });
   } catch (e) { send({ type: 'error', error: e.message }); }
   res.end();
+});
+
+// Puzzles from every reviewed game, with the coach's one-line why where it wrote one.
+app.get('/api/puzzles/mine', async (req, res) => {
+  try {
+    const ids = (await readdir(ANALYSIS_DIR).catch(() => [])).filter((f) => f.endsWith('.json') && !f.endsWith('.coach.json')).map((f) => f.slice(0, -5));
+    const analyses = (await Promise.all(ids.map(cachedAnalysis))).filter(Boolean);
+    const whys = {};
+    await Promise.all(analyses.map(async (a) => { const c = await loadCoach(a.id); if (c?.notes?.whys) whys[a.id] = c.notes.whys; }));
+    res.json(minePuzzles(analyses, whys));
+  } catch (e) { fail(res, e); }
 });
 
 // Live eval while exploring moves on the board.

@@ -10,6 +10,7 @@ import {
   monthComplete, recentMonthKeys, sourceOf, chesscomSummary, chesscomMonth, chesscomArchives, chesscomPlayable,
   lichessSummary, lichessRecent, lichessGame, lichessPlayable, lichessPerspective,
 } from '../../core/sources.mjs';
+import { minePuzzles } from '../../core/puzzles.mjs';
 import { BrowserEngine } from './engine.js';
 import * as store from './store.js';
 
@@ -107,6 +108,11 @@ export default {
     const r = running.get(id);
     r.listeners.add(onProgress);
     try { return await r.job; } finally { r.listeners.delete(onProgress); }
+  },
+
+  async myPuzzles() {
+    const reviews = Object.values(await store.all('reviews').catch(() => ({})));
+    return minePuzzles(reviews.filter((a) => a.version === VERSION));
   },
 
   async eval(fen) {

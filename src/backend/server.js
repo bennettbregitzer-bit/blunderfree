@@ -27,5 +27,6 @@ export default (me) => ({
     return out;
   },
   ask: (id, body, onEvent) => stream(`/api/game/${encodeURIComponent(id)}/ask`, { method: 'POST', body, onEvent }),
+  myPuzzles: () => getJson('/api/puzzles/mine'),
   eval: (fen) => getJson('/api/eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen }) }),
 });

@@ -20,8 +20,9 @@ function dests(fen) {
   return map;
 }
 
-// fen, orientation, lastMove [from, to], shapes (chessground DrawShape list), onMove(from, to)
-export default function Board({ fen, orientation = 'white', lastMove, shapes = [], onMove, check }) {
+// fen, orientation, lastMove [from, to], shapes (chessground DrawShape list), onMove(from, to).
+// sync: change it to force the board back to fen (e.g. to take back a wrong puzzle move).
+export default function Board({ fen, orientation = 'white', lastMove, shapes = [], onMove, check, sync }) {
   const el = useRef(null);
   const cg = useRef(null);
   const onMoveRef = useRef(onMove);
@@ -56,7 +57,7 @@ export default function Board({ fen, orientation = 'white', lastMove, shapes = [
         events: { after: (from, to) => onMoveRef.current?.(from, to) },
       },
     });
-  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, !!onMove]);
+  }, [fen, orientation, lastMove?.[0], lastMove?.[1], check, !!onMove, sync]);
 
   useEffect(() => {
     cg.current.setAutoShapes(shapes);
