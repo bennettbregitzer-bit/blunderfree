@@ -1,6 +1,5 @@
 node_modules/
 dist/
 player/
-.env
 .vercel/
-.vercel
+.env*
