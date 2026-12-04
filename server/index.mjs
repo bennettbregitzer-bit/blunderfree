@@ -11,6 +11,7 @@ import { ensureHome, profile } from './home.mjs';
 import { APP_NAME } from '../core/brand.mjs';
 import { analyzeGame, cachedAnalysis, book, ANALYSIS_DIR } from './analyze.mjs';
 import { minePuzzles } from '../core/puzzles.mjs';
+import { gameStats } from '../core/insights.mjs';
 import { coachNotes, loadCoach, ask, MODEL, deskCommand } from './coach.mjs';
 import { uciToSan } from '../core/classify.mjs';
 import { whiteScore, formatScore } from '../core/lines.mjs';
@@ -38,8 +39,9 @@ app.get('/api/me', async (req, res) => res.json({ app: APP_NAME, mode: 'server',
 
 app.get('/api/games', async (req, res) => {
   try {
-    const { games, errors } = await recentGames(Number(req.query.months || 2));
-    const withState = await Promise.all(games.slice(0, 400).map(async (g) => {
+    const months = Math.min(12, Math.max(1, Number(req.query.months || 2)));
+    const { games, errors } = await recentGames(months);
+    const withState = await Promise.all(games.slice(0, months > 2 ? 3000 : 400).map(async (g) => {
       const a = await cachedAnalysis(g.id);
       return { ...g, reviewed: !!a, accuracy: a ? a.accuracy[g.color === 'white' ? 'w' : 'b'] : null };
     }));
@@ -103,11 +105,19 @@ app.post('/api/game/:id/ask', async (req, res) => {
   res.end();
 });
 
+// Insights: every reviewed game boiled down to counts.
+async function allAnalyses() {
+  const ids = (await readdir(ANALYSIS_DIR).catch(() => [])).filter((f) => f.endsWith('.json') && !f.endsWith('.coach.json')).map((f) => f.slice(0, -5));
+  return (await Promise.all(ids.map(cachedAnalysis))).filter(Boolean);
+}
+app.get('/api/insights', async (req, res) => {
+  try { res.json((await allAnalyses()).map(gameStats)); } catch (e) { fail(res, e); }
+});
+
 // Puzzles from every reviewed game, with the coach's one-line why where it wrote one.
 app.get('/api/puzzles/mine', async (req, res) => {
   try {
-    const ids = (await readdir(ANALYSIS_DIR).catch(() => [])).filter((f) => f.endsWith('.json') && !f.endsWith('.coach.json')).map((f) => f.slice(0, -5));
-    const analyses = (await Promise.all(ids.map(cachedAnalysis))).filter(Boolean);
+    const analyses = await allAnalyses();
     const whys = {};
     await Promise.all(analyses.map(async (a) => { const c = await loadCoach(a.id); if (c?.notes?.whys) whys[a.id] = c.notes.whys; }));
     res.json(minePuzzles(analyses, whys));

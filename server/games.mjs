@@ -28,7 +28,7 @@ async function cached(file, fresh, load) {
 const recent = (at) => Date.now() - at < FRESH_MS;
 const ccMonth = (user, key) => cached(join(DATA, `${user.toLowerCase()}-${key}.json`),
   (at) => monthComplete(key, at) || recent(at), () => chesscomMonth(user, key, ua));
-const liRecent = (user) => cached(join(DATA, `lichess-${user.toLowerCase()}.json`), recent, () => lichessRecent(user, 100, ua));
+const liRecent = (user) => cached(join(DATA, `lichess-${user.toLowerCase()}.json`), recent, () => lichessRecent(user, 300, ua));
 
 // Recent games from every linked account, newest first. A failing source does not hide the other.
 export async function recentGames(months = 2) {

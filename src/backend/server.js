@@ -5,7 +5,8 @@ import { stream, getJson } from '../api.js';
 export default (me) => ({
   mode: 'server',
   me: async () => me,
-  games: () => getJson('/api/games'),
+  games: (months = 2) => getJson(`/api/games?months=${months}`),
+  reviewStats: () => getJson('/api/insights'),
   async analysis(id, onProgress = () => {}) {
     let out, err;
     await stream(`/api/game/${encodeURIComponent(id)}/analysis`, {

@@ -11,6 +11,7 @@ import {
   lichessSummary, lichessRecent, lichessGame, lichessPlayable, lichessPerspective,
 } from '../../core/sources.mjs';
 import { minePuzzles } from '../../core/puzzles.mjs';
+import { gameStats } from '../../core/insights.mjs';
 import { BrowserEngine } from './engine.js';
 import * as store from './store.js';
 
@@ -38,7 +39,7 @@ async function cached(key, fresh, load) {
   return data;
 }
 const ccMonth = (user, key) => cached(`cc:${user.toLowerCase()}:${key}`, (at) => monthComplete(key, at) || recent(at), () => chesscomMonth(user, key));
-const liRecent = (user) => cached(`li:${user.toLowerCase()}`, recent, () => lichessRecent(user, 100));
+const liRecent = (user) => cached(`li:${user.toLowerCase()}`, recent, () => lichessRecent(user, 300));
 
 async function loadGame(id) {
   const p = getProfile() || {};
@@ -70,11 +71,11 @@ export default {
     return { app: APP_NAME, mode: 'browser', profile: getProfile(), coach: false, engine: gameEngine.label, depth: DEPTH };
   },
 
-  async games() {
+  async games(months = 2) {
     const p = getProfile() || {};
     const games = [], errors = [];
     if (p.chesscom) {
-      for (const key of recentMonthKeys(2)) {
+      for (const key of recentMonthKeys(months)) {
         try { games.push(...(await ccMonth(p.chesscom, key)).filter(chesscomPlayable).map((g) => chesscomSummary(g, p.chesscom))); }
         catch (e) { errors.push(`chess.com: ${e.message}`); break; }
       }
@@ -108,6 +109,11 @@ export default {
     const r = running.get(id);
     r.listeners.add(onProgress);
     try { return await r.job; } finally { r.listeners.delete(onProgress); }
+  },
+
+  async reviewStats() {
+    const reviews = Object.values(await store.all('reviews').catch(() => ({})));
+    return reviews.filter((a) => a.version === VERSION).map(gameStats);
   },
 
   async myPuzzles() {
