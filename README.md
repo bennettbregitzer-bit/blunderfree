@@ -1,6 +1,6 @@
 # BlunderFree
 
-Free game review for chess.com and Lichess. Stockfish labels every move the way you are used to (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows the best move and its line on the board, and explains in plain words what each mistake cost. No account, no limits, no subscription.
+Free game review for chess.com and Lichess. Stockfish labels every move the way you are used to (brilliant, great, best, excellent, good, book, inaccuracy, mistake, miss, blunder), shows the best move and its line on the board, and explains in plain words what each mistake cost. Then it turns your mistakes into puzzles. No account, no limits, no subscription.
 
 Two ways to use it:
 
@@ -12,6 +12,14 @@ Two ways to use it:
 ## The website
 
 Type your chess.com and/or Lichess username. Your games come straight from chess.com's and Lichess's public APIs, Stockfish reviews them inside the page (about 10 to 30 seconds a game on a laptop, longer on a phone), and the reviews are saved on your device. Nothing is sent anywhere else, and there is no server.
+
+## Puzzles
+
+- **Your mistakes.** Every mistake, blunder and miss in a game you have reviewed becomes a puzzle: the position before you went wrong, and you find the move you missed. Any move Stockfish rates as good as the best one counts. Afterwards it shows what you actually played and why it failed. Puzzles come back on a schedule (a day after a miss, then 3, 7, 21 and 60 days), so the ones you keep missing keep coming back.
+- **Rated.** 56,000 puzzles from the [Lichess puzzle database](https://database.lichess.org/#puzzles) (CC0), rated 400 to 1800, chosen near your own puzzle rating. Filter by theme: forks, pins, mate in 2, back rank and more.
+- **Rush.** Three minutes, puzzles getting harder, three strikes.
+
+Progress is saved on your device. `scripts/build-puzzles.mjs` rebuilds the puzzle set from the latest Lichess file.
 
 ## Self-hosted, with the AI coach
 
@@ -53,8 +61,9 @@ A move is judged by how much of your winning chance it gives up (expected points
 | `coach/COACH.md` | The coach's instructions. Put your own `COACH.md` in your home folder to override it |
 | `public/engine/` | Stockfish 19 lite compiled to WebAssembly ([stockfish.js](https://github.com/nmrugg/stockfish.js), GPL-3.0) |
 | `public/openings/` | Opening names from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0) |
+| `public/puzzles/` | Puzzles from the Lichess puzzle database (CC0), one file per 100 rating points |
 
-`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker). `npm run dev` serves the site with live reload on port 5178.
+`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker, puzzles). `npm run dev` serves the site with live reload on port 5178.
 
 ## Not affiliated
 

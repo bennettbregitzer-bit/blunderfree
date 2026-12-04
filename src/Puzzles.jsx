@@ -51,7 +51,7 @@ export default function Puzzles({ api, me, go, tab }) {
 function Layout({ board, children }) {
   return (
     <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-220px))] lg:mx-0 lg:w-[min(640px,calc(100dvh-200px))] lg:max-w-none lg:shrink-0">{board}</div>
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-290px))] lg:mx-0 lg:w-[min(640px,calc(100dvh-290px))] lg:max-w-none lg:shrink-0">{board}</div>
       <div className="min-w-0 flex-1 rounded-2xl border border-[#2e2722] bg-[#151210] p-5">{children}</div>
     </div>
   );
