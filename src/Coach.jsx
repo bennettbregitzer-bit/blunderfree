@@ -166,9 +166,9 @@ export default function Coach({ api, me, go, id }) {
   if (!me.coach) return <NoCoach />;
 
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-3 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:h-[calc(100dvh-64px)] lg:flex-row lg:gap-5 lg:px-6 lg:pb-5">
-      {/* Board column */}
-      <section className="mx-auto flex w-full min-w-0 max-w-[min(100%,calc(100dvh-330px))] flex-col gap-2 lg:mx-0 lg:h-full lg:w-[min(calc(100dvh-250px),calc(100vw-560px))] lg:max-w-none lg:shrink-0">
+    <div className="mx-auto flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] max-w-[1500px] flex-col gap-2 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 lg:h-[calc(100dvh-64px)] lg:flex-row lg:gap-5 lg:px-6 lg:pb-5 lg:pt-3">
+      {/* Board column. On a phone the page is one screen tall: the board takes what the chat leaves. */}
+      <section className="mx-auto flex w-full min-w-0 max-w-[min(100%,calc(100dvh-27rem-env(safe-area-inset-top)))] shrink-0 flex-col gap-2 lg:mx-0 lg:h-full lg:w-[min(calc(100dvh-250px),calc(100vw-560px))] lg:max-w-none lg:shrink-0">
         <div className="flex gap-2.5">
           <div className="hidden lg:block"><EvalBar score={liveEval?.fen === fen ? liveEval.eval : null} orientation={orientation} /></div>
           <div className="min-w-0 flex-1">
@@ -182,7 +182,7 @@ export default function Coach({ api, me, go, id }) {
       </section>
 
       {/* Conversation */}
-      <section className="flex h-[78dvh] min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#2e2722] bg-[#151210]/90 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)] lg:h-full">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#2e2722] bg-[#151210]/90 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)] lg:h-full">
         <ChatHeader api={api} study={study} onNew={newChat} onOpen={(sid) => { setPending(null); go(`/coach/${sid}`); }} />
         <Conversation study={study} pending={pending} loadError={loadError} onAsk={ask} onTag={showTag} activeTag={board.tag}
           hasBoardMoves={board.moves.length > 0 || board.root !== START_FEN} />
