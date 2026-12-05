@@ -294,7 +294,7 @@ function PlayerStrip({ p }) {
   );
 }
 
-function Controls({ onStep, onStart, onEnd, onFlip }) {
+export function Controls({ onStep, onStart, onEnd, onFlip }) {
   const btn = 'tap flex flex-1 items-center justify-center rounded-lg bg-[#1c1815] py-2 text-[#cfc4b4] ring-1 ring-[#2e2722] transition hover:bg-[#241f1b] hover:text-[#e3c891] active:scale-[.98]';
   const icon = (d) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
   return (
@@ -546,10 +546,10 @@ function Chat({ coach, pending, onAsk, onTag, activeTag, current, line, coachRea
   );
 }
 
-function UserBubble({ text }) {
+export function UserBubble({ text }) {
   return <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-[#2a231e] px-3.5 py-2 text-[14px] text-[#ece4d8] ring-1 ring-[#3b332c]">{text}</div>;
 }
-function Logged({ l }) {
+export function Logged({ l }) {
   return (
     <div className="mb-2 flex items-center gap-2 rounded-lg bg-[#c9a66b]/10 px-2.5 py-1.5 text-[12.5px] text-[#e3c891] ring-1 ring-[#c9a66b]/30">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h12l4 4v12H4zM8 4v5h7" /></svg>

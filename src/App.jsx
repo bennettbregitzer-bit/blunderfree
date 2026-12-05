@@ -4,6 +4,7 @@ import Review from './Review.jsx';
 import Welcome from './Welcome.jsx';
 import Puzzles from './Puzzles.jsx';
 import Insights from './Insights.jsx';
+import Coach from './Coach.jsx';
 import { backend } from './backend/index.js';
 import { saveProfile } from './backend/browser.js';
 import { APP_NAME } from '../core/brand.mjs';
@@ -19,10 +20,11 @@ export default function App() {
     backend().then(async (b) => { setApi(b); setMe(await b.me()); });
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const go = (p) => { history.pushState(null, '', p); setPath(p); window.scrollTo(0, 0); };
+  const go = (p, { keepScroll = false } = {}) => { history.pushState(null, '', p); setPath(p); if (!keepScroll) window.scrollTo(0, 0); };
   const gameId = path.match(/^\/game\/([\w-]+)/)?.[1];
   const puzzleTab = path.match(/^\/puzzles(?:\/(\w+))?/);
   const insights = path.startsWith('/insights');
+  const coachTab = path.match(/^\/coach(?:\/([\w-]+))?/);
   const needsProfile = me?.mode === 'browser' && !me.profile?.chesscom && !me.profile?.lichess;
   const onSave = async (p) => { saveProfile(p); setMe(await api.me()); setEditing(false); };
 
@@ -32,17 +34,19 @@ export default function App() {
         <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-3 px-4 lg:h-16 lg:px-6">
           <button onClick={() => go('/')} className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-[24px] font-semibold tracking-tight text-[#f1e9dc]">{APP_NAME}</span>
+            <span className={`font-display text-[24px] font-semibold tracking-tight text-[#f1e9dc] ${me?.coach ? 'hidden sm:inline' : ''}`}>{APP_NAME}</span>
           </button>
           <nav className="ml-1 flex gap-1 lg:ml-4">
-            {[['Games', !puzzleTab && !insights, '/'], ['Puzzles', !!puzzleTab, '/puzzles'], ['Insights', insights, '/insights']].map(([label, on, to]) => (
+            {[['Games', !puzzleTab && !insights && !coachTab, '/'], ['Puzzles', !!puzzleTab, '/puzzles'], ['Insights', insights, '/insights'],
+              ...(me?.coach ? [['Coach', !!coachTab, '/coach']] : [])].map(([label, on, to]) => (
               <button key={label} onClick={() => go(to)} className={`tap rounded-lg px-2.5 text-[13px] font-semibold transition lg:px-3 ${on ? 'text-[#e3c891]' : 'text-[#7d7266] hover:text-[#ddd3c4]'}`}>{label}</button>
             ))}
           </nav>
-          <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
+          <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{coachTab ? 'Ask anything. The coach plays it out on the board.' : insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
         </div>
       </header>
       {!me ? null
+        : coachTab ? <Coach api={api} me={me} go={go} id={coachTab[1]} />
         : puzzleTab ? <Puzzles api={api} me={me} go={go} tab={puzzleTab[1]} />
         : insights && !needsProfile && !editing ? <Insights api={api} me={me} go={go} />
         : needsProfile || editing ? <Welcome profile={me.profile} onSave={onSave} onCancel={editing ? () => setEditing(false) : null} />

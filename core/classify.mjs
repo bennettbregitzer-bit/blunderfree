@@ -117,7 +117,8 @@ function damageFact(fenBefore, uci, replyLine, moverColor) {
   return swing <= -8 ? 'loses your queen' : swing <= -4 ? 'loses a rook' : 'loses a piece';
 }
 
-// Opening book: every position reached by a named Lichess opening line.
+// Opening book: every position reached by a named Lichess opening line. A position takes the
+// name of the line that ends there when there is one.
 export function buildBook(tsvTexts) {
   const positions = new Map(); // epd -> { eco, name }
   for (const text of tsvTexts) {
@@ -126,11 +127,14 @@ export function buildBook(tsvTexts) {
       if (!pgn) continue;
       const c = new Chess();
       const sans = pgn.replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/);
-      for (const san of sans) {
+      for (const [i, san] of sans.entries()) {
         try { c.move(san); } catch { break; }
         const epd = c.fen().split(' ').slice(0, 4).join(' ');
         const prev = positions.get(epd);
-        if (!prev || prev.depth > sans.length) positions.set(epd, { eco, name, depth: sans.length });
+        // end: a named line stops exactly here, so the name belongs to this position and not
+        // to a longer line passing through it. Those names win.
+        const end = i === sans.length - 1;
+        if (!prev || (end && !prev.end) || (end === !!prev.end && prev.depth > sans.length)) positions.set(epd, { eco, name, depth: sans.length, end });
       }
     }
   }
@@ -172,7 +176,7 @@ export function classifyGame(plies, { ratings = { w: 1500, b: 1500 }, book } = {
 
     // Book: contiguous from move one, and the position is in a named opening.
     const named = book?.get(epdOf(p.fenAfter));
-    if (inBook && named && loss < 0.05) opening = named; else inBook = false;
+    if (inBook && named && loss < 0.05) { if (named.end || !opening) opening = named; } else inBook = false;
 
     let cls;
     if (p.legalCount === 1) cls = 'forced';

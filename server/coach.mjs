@@ -4,24 +4,27 @@
 // follow-up questions remember the game and the earlier answers.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
 import { ANALYSIS_DIR } from './analyze.mjs';
-import { resolveTags, formatScore } from '../core/lines.mjs';
+import { resolveTags, resolveStudyTags, formatScore } from '../core/lines.mjs';
+import { summarize } from '../core/insights.mjs';
+import { book } from './analyze.mjs';
 import { recentLog } from './log.mjs';
-import { HOME, profile } from './home.mjs';
+import { HOME, DATA, profile } from './home.mjs';
 
 const CHESS_DIR = HOME; // the coach runs from the player's home folder
 const CONTEXT = join(HOME, 'context.md');
 const SERVER_DIR = new URL('./', import.meta.url).pathname;
 const CHECK = `node ${join(SERVER_DIR, 'check.mjs')}`;
 const LOG_CMD = `node ${join(SERVER_DIR, 'log.mjs')}`;
-// The coach's instructions: the player's own COACH.md if they wrote one, else the shipped one.
-const COACH_MD = () => (existsSync(join(HOME, 'COACH.md')) ? join(HOME, 'COACH.md') : new URL('../coach/COACH.md', import.meta.url).pathname);
-async function systemPrompt() {
+// The coach's instructions: the player's own copy in the home folder if they wrote one, else the
+// shipped one. COACH.md for game reviews, STUDY.md for the open Coach tab.
+const instructions = (file) => (existsSync(join(HOME, file)) ? join(HOME, file) : new URL(`../coach/${file}`, import.meta.url).pathname);
+async function systemPrompt(file = 'COACH.md') {
   const p = await profile();
-  return (await readFile(COACH_MD(), 'utf8')).replaceAll('{{NAME}}', p.name).replaceAll('{{CHECK}}', CHECK).replaceAll('{{LOG}}', LOG_CMD);
+  return (await readFile(instructions(file), 'utf8')).replaceAll('{{NAME}}', p.name).replaceAll('{{CHECK}}', CHECK).replaceAll('{{LOG}}', LOG_CMD);
 }
 export const MODEL = process.env.COACH_MODEL || 'opus';
 const EFFORT = process.env.COACH_EFFORT || 'medium';
@@ -74,8 +77,8 @@ ${rows.join('\n')}`;
 }
 
 // Run one Claude turn. Streams text deltas to onEvent; resolves with the final text.
-async function runClaude({ prompt, sessionId, resume, onEvent = () => {} }) {
-  const system = await systemPrompt();
+async function runClaude({ prompt, sessionId, resume, onEvent = () => {}, instructionsFile }) {
+  const system = await systemPrompt(instructionsFile);
   return new Promise((resolve, reject) => {
     const args = ['-p', '--setting-sources', '', '--strict-mcp-config', '--tools', 'Bash,Read',
       // The legacy relative paths keep coach sessions started before the move working.
@@ -219,4 +222,79 @@ Answer in under 120 words unless the question needs more. If they ask you to log
   coach.chat.push({ role: 'coach', text: r.text, tags: r.tags, problems: r.problems, logged, at: now });
   await saveCoach(analysis.id, coach);
   return coach.chat.at(-1);
+}
+
+// ---------- The Coach tab: open conversations with a board, not tied to a game ----------
+// One Claude session per conversation (its id is the session id), saved as data/coach-chats/<id>.json.
+
+const STUDY_DIR = join(DATA, 'coach-chats');
+const studyFile = (id) => join(STUDY_DIR, `${id}.json`);
+export const validStudyId = (id) => /^[0-9a-f-]{36}$/.test(String(id || ''));
+
+export async function loadStudy(id) {
+  if (!validStudyId(id)) return null;
+  try { return JSON.parse(await readFile(studyFile(id), 'utf8')); } catch { return null; }
+}
+async function saveStudy(s) {
+  await mkdir(STUDY_DIR, { recursive: true });
+  await writeFile(studyFile(s.id), JSON.stringify(s, null, 1));
+}
+export async function listStudies() {
+  const files = (await readdir(STUDY_DIR).catch(() => [])).filter((f) => f.endsWith('.json'));
+  const all = await Promise.all(files.map((f) => loadStudy(f.slice(0, -5))));
+  return all.filter(Boolean).map((s) => ({ id: s.id, title: s.title, updated: s.updated, messages: s.chat.length }))
+    .sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
+}
+
+// What the player actually plays: opening families by color, with scores, from recent games.
+export function repertoireText(games, name) {
+  if (!games?.length) return '';
+  const { openings, byColor, record } = summarize(games, []);
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const side = (color) => openings.filter((o) => o.color === color).slice(0, 8)
+    .map((o) => `  ${o.name}: ${o.games} games, scores ${pct(o.score)} (${o.win}W ${o.draw}D ${o.loss}L)`).join('\n');
+  return `${name}'s openings over their last ${record.games} games (scores count a draw as half):
+As White (${byColor.white.games} games, ${pct(byColor.white.score ?? 0)}):
+${side('white')}
+As Black (${byColor.black.games} games, ${pct(byColor.black.score ?? 0)}):
+${side('black')}`;
+}
+
+// One message in a Coach tab conversation. board: { fen, moves } where moves (SAN) lead from the
+// starting position to fen when the player got there by moving pieces from the start.
+export async function studyAsk({ id, question, board = {}, games }, engine, onEvent = () => {}) {
+  const { name } = await profile();
+  const existing = id ? await loadStudy(id) : null;
+  if (id && !existing) throw new Error('That conversation is gone.');
+  const study = existing || { id: randomUUID(), title: question.replace(/\s+/g, ' ').slice(0, 70), created: new Date().toISOString(), chat: [] };
+  const fen = board.fen || null;
+  const path = Array.isArray(board.moves) && board.moves.length ? board.moves.join(' ') : '';
+  const where = !fen ? 'The board shows the starting position.'
+    : `The board on ${name}'s screen shows this position (FEN): ${fen}${path ? `\nThey reached it from the starting position with: ${path}` : ''}`;
+  let prompt = `${where}\n\nTheir message: ${question}`;
+  if (!existing) {
+    const context = await readFile(CONTEXT, 'utf8').catch(() => '');
+    const notebook = await recentLog(30);
+    prompt = `${context}\n\nRecent notebook entries (LOG.md):\n${notebook || '(empty so far)'}\n\n${repertoireText(games, name)}\n\n${prompt}`;
+  }
+  onEvent({ type: 'status', text: 'Claude is thinking' });
+  const logged = [];
+  const relay = (e) => { if (e.type === 'logged') logged.push({ kind: e.kind, text: e.text }); onEvent(e); };
+  const run = (p, resume) => runClaude({ prompt: p, sessionId: study.id, resume, onEvent: relay, instructionsFile: 'STUDY.md' });
+  const raw = await run(prompt, !!existing);
+  const opts = { hereFen: fen, engine, book: await book() };
+  let r = await resolveStudyTags(raw, opts);
+  if (r.problems.length) {
+    onEvent({ type: 'status', text: 'Fixing a line that did not check out' });
+    onEvent({ type: 'reset' });
+    const fixed = await run(`The site checked your answer and these board tags failed:\n${r.problems.join('\n')}\nRun the check tool on each line, then send your whole answer again with only lines that pass. Same format as before.`, true);
+    r = await resolveStudyTags(fixed, opts);
+    r.problems = r.problems.map((p) => `removed: ${p}`);
+  }
+  const now = new Date().toISOString();
+  study.chat.push({ role: 'user', text: question, board: { fen, moves: board.moves || [] }, at: now });
+  study.chat.push({ role: 'coach', text: r.text, tags: r.tags, problems: r.problems, logged, at: now });
+  study.updated = now;
+  await saveStudy(study);
+  return { id: study.id, title: study.title, message: study.chat.at(-1) };
 }

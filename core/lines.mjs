@@ -70,16 +70,71 @@ export async function resolveTags(text, { analysis, hereFen, engine }) {
     }
     const tag = { kind, fen, at: basePly(ply), moves: r.played };
     tags.push(tag);
-    jobs.push((async () => {
-      const end = new Chess(r.fen);
-      if (end.isCheckmate()) tag.eval = { mate: 0, text: 'checkmate' };
-      else if (end.isDraw()) tag.eval = { cp: 0, text: 'draw' };
-      else {
-        const [best] = await engine.analyse(r.fen, { depth: 14 });
-        const ws = whiteScore(r.fen, best);
-        tag.eval = { ...ws, text: fmt(ws) };
-      }
-    })());
+    jobs.push(endEval(r.fen, engine).then((e) => { tag.eval = e; }));
+    return `[[#${tags.length - 1}]]`;
+  });
+  await Promise.all(jobs);
+  return { text: out, tags, problems };
+}
+
+// Stockfish's verdict where a line ends, for the button that plays it.
+async function endEval(fen, engine) {
+  const end = new Chess(fen);
+  if (end.isCheckmate()) return { mate: 0, text: 'checkmate' };
+  if (end.isDraw()) return { cp: 0, text: 'draw' };
+  const [best] = await engine.analyse(fen, { depth: 14 });
+  const ws = whiteScore(fen, best);
+  return { ...ws, text: fmt(ws) };
+}
+
+// ---------- Tags in a free conversation (the Coach tab), where there is no game ----------
+//   [[line start: e4 c6 d4 d5]]            from the starting position
+//   [[line start e4 c6 d4 d5: e5 Bf5]]     jump to the position after the first moves, then play the rest
+//   [[line here: Nf3 Nc6]]                 from the position on the player's board
+//   [[arrows start e4 c6 d4 d5: c8f5 b7]]  arrows and circles on a position
+export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const STUDY_TAG = /\[\[(line|arrows)\s+(start|here)\b([^:\]]*):\s*([^\]]*)\]\]/g;
+const tokens = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
+
+// The deepest named opening a sequence of positions passes through (book from buildBook).
+export function namedOpening(book, fens) {
+  if (!book) return null;
+  let hit = null;
+  for (const f of fens) {
+    const b = book.get(f.split(' ').slice(0, 4).join(' '));
+    if (b?.end) hit = { eco: b.eco, name: b.name };
+  }
+  return hit;
+}
+
+export async function resolveStudyTags(text, { hereFen, engine, book }) {
+  const tags = [];
+  const problems = [];
+  const jobs = [];
+  const out = text.replace(STUDY_TAG, (whole, kind, base, prefixText, body) => {
+    const root = base === 'start' ? START_FEN : hereFen;
+    if (!root) { problems.push(`${whole}: there is no board position for "here".`); return ''; }
+    const pre = playLine(root, tokens(prefixText));
+    if (!pre.ok) {
+      problems.push(`${whole}: "${pre.failedAt}" is illegal after ${pre.played.map((p) => p.san).join(' ') || 'the start'} (legal moves there: ${pre.legal.slice(0, 30).join(' ')}).`);
+      return '';
+    }
+    const fen = pre.fen;
+    if (kind === 'arrows') {
+      const shapes = tokens(body).filter((t) => /^[a-h][1-8]([a-h][1-8])?$/.test(t))
+        .map((t) => ({ orig: t.slice(0, 2), dest: t.length === 4 ? t.slice(2, 4) : undefined }));
+      tags.push({ kind, root, prefix: pre.played, fen, shapes, opening: namedOpening(book, pre.played.map((p) => p.fen)) });
+      return `[[#${tags.length - 1}]]`;
+    }
+    const r = playLine(fen, tokens(body));
+    if (!r.ok) {
+      problems.push(`${whole}: "${r.failedAt}" is illegal after ${[...pre.played, ...r.played].map((p) => p.san).join(' ') || 'the start'} (legal moves there: ${r.legal.slice(0, 30).join(' ')}).`);
+      return '';
+    }
+    if (!r.played.length) { problems.push(`${whole}: the line has no moves after the colon.`); return ''; }
+    const tag = { kind, root, prefix: pre.played, fen, moves: r.played, opening: namedOpening(book, [...pre.played, ...r.played].map((p) => p.fen)) };
+    tags.push(tag);
+    jobs.push(endEval(r.fen, engine).then((e) => { tag.eval = e; }));
     return `[[#${tags.length - 1}]]`;
   });
   await Promise.all(jobs);

@@ -29,5 +29,9 @@ export default (me) => ({
   },
   ask: (id, body, onEvent) => stream(`/api/game/${encodeURIComponent(id)}/ask`, { method: 'POST', body, onEvent }),
   myPuzzles: () => getJson('/api/puzzles/mine'),
-  eval: (fen) => getJson('/api/eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen }) }),
+  eval: (fen, path) => getJson('/api/eval', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen, path }) }),
+  // The Coach tab: open conversations with the board.
+  studies: () => getJson('/api/coach'),
+  study: (id) => getJson(`/api/coach/${encodeURIComponent(id)}`),
+  studyAsk: (body, onEvent) => stream('/api/coach/ask', { method: 'POST', body, onEvent }),
 });

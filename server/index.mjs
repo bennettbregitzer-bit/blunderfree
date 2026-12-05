@@ -12,9 +12,9 @@ import { APP_NAME } from '../core/brand.mjs';
 import { analyzeGame, cachedAnalysis, book, ANALYSIS_DIR } from './analyze.mjs';
 import { minePuzzles } from '../core/puzzles.mjs';
 import { gameStats } from '../core/insights.mjs';
-import { coachNotes, loadCoach, ask, MODEL, deskCommand } from './coach.mjs';
+import { coachNotes, loadCoach, ask, MODEL, deskCommand, studyAsk, loadStudy, listStudies, validStudyId } from './coach.mjs';
 import { uciToSan } from '../core/classify.mjs';
-import { whiteScore, formatScore } from '../core/lines.mjs';
+import { whiteScore, formatScore, namedOpening } from '../core/lines.mjs';
 import { startWatcher } from './watch.mjs';
 
 const PORT = Number(process.env.PORT || 5177);
@@ -124,17 +124,43 @@ app.get('/api/puzzles/mine', async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-// Live eval while exploring moves on the board.
+// Live eval while exploring moves on the board. path: the positions before this one, if the
+// board got here from the start, so the reply can name the opening.
 app.post('/api/eval', async (req, res) => {
   try {
-    const { fen } = req.body;
+    const { fen, path } = req.body;
     const c = new Chess(fen);
-    if (c.isCheckmate()) return res.json({ eval: { mate: 0 }, text: 'Checkmate', best: null, line: [] });
-    if (c.isDraw()) return res.json({ eval: { cp: 0 }, text: 'Draw', best: null, line: [] });
+    const opening = Array.isArray(path) ? namedOpening(await book(), [...path, fen]) : undefined;
+    if (c.isCheckmate()) return res.json({ eval: { mate: 0 }, text: 'Checkmate', best: null, line: [], opening });
+    if (c.isDraw()) return res.json({ eval: { cp: 0 }, text: 'Draw', best: null, line: [], opening });
     const [top] = await liveEngine.analyse(fen, { depth: 15 });
     const ws = whiteScore(fen, top);
-    res.json({ eval: ws, text: formatScore(ws), best: top.pv[0], line: uciToSan(fen, top.pv, 8) });
+    res.json({ eval: ws, text: formatScore(ws), best: top.pv[0], line: uciToSan(fen, top.pv, 8), opening });
   } catch (e) { fail(res, e); }
+});
+
+// The Coach tab: open conversations with the board.
+app.get('/api/coach', async (req, res) => {
+  try { res.json(await listStudies()); } catch (e) { fail(res, e); }
+});
+app.get('/api/coach/:id', async (req, res) => {
+  const s = await loadStudy(req.params.id);
+  if (!s) return res.status(404).json({ error: 'No such conversation.' });
+  res.json(s);
+});
+app.post('/api/coach/ask', async (req, res) => {
+  const send = sse(res);
+  try {
+    const { id, question, board = {} } = req.body || {};
+    if (!question?.trim()) throw new Error('Empty question.');
+    if (id && !validStudyId(id)) throw new Error('Bad conversation id.');
+    if (board.fen) new Chess(board.fen); // throws on a broken position
+    // The coach sees what the player actually plays, on a new conversation only.
+    const games = id ? null : await recentGames(6).then((r) => r.games).catch(() => null);
+    const out = await studyAsk({ id, question: question.trim(), board, games }, liveEngine, send);
+    send({ type: 'answer', ...out });
+  } catch (e) { send({ type: 'error', error: e.message }); }
+  res.end();
 });
 
 if (existsSync(DIST)) {
