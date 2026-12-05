@@ -12,6 +12,8 @@ import { REPO_URL } from '../core/brand.mjs';
 
 const fresh = (root = START_FEN) => ({ root, moves: [], idx: 0, source: 'explore' });
 const isMobile = () => window.matchMedia('(max-width: 1023px)').matches;
+// "as Black" turns the board around; a message naming only White turns it back.
+const sideOf = (text) => (/\bblack\b/i.test(text) ? 'black' : /\bwhite\b/i.test(text) ? 'white' : null);
 
 const STARTERS = [
   'I need a Black opening I can play every game',
@@ -39,6 +41,8 @@ export default function Coach({ api, me, go, id }) {
       if (!live) return;
       setStudy(s); setLoadError(null);
       // Reopening a conversation puts its last line back on the board.
+      const side = [...s.chat].reverse().map((m) => m.role === 'user' && sideOf(m.text)).find(Boolean);
+      if (side) setOrientation(side);
       const last = [...s.chat].reverse().find((m) => m.role === 'coach' && m.tags?.length);
       if (last) showTag(last.tags[0], { scroll: false });
     }).catch((e) => live && setLoadError(e.message));
@@ -120,8 +124,7 @@ export default function Coach({ api, me, go, id }) {
   const ask = async (question) => {
     if (!question.trim() || pending) return;
     const boardNow = { fen, moves: fromStart ? board.moves.slice(0, board.idx).map((m) => m.san) : [] };
-    // "as Black" turns the board around; a question naming only White turns it back.
-    const side = /\bblack\b/i.test(question) ? 'black' : /\bwhite\b/i.test(question) ? 'white' : null;
+    const side = sideOf(question);
     setPending({ question, text: '', status: 'Claude is thinking', logged: [] });
     try {
       await api.studyAsk({ id: study?.id, question, board: boardNow }, (e) => {
