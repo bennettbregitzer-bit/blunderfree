@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Chessground } from '@lichess-org/chessground';
 import { Chess } from 'chess.js';
+import { tick } from './haptics.js';
 
 const BRUSHES = {
   best: { key: 'best', color: '#7fb34f', opacity: 0.9, lineWidth: 12 },
@@ -27,6 +28,7 @@ export default function Board({ fen, orientation = 'white', lastMove, shapes = [
   const cg = useRef(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
+  const shownFen = useRef(null);
 
   useEffect(() => {
     cg.current = Chessground(el.current, {
@@ -41,6 +43,9 @@ export default function Board({ fen, orientation = 'white', lastMove, shapes = [
   }, []);
 
   useEffect(() => {
+    // A move landed on the board (not the first draw, not a reset to a start position): tap.
+    if (shownFen.current && shownFen.current !== fen && lastMove) tick();
+    shownFen.current = fen;
     const c = new Chess(fen);
     const turn = c.turn() === 'w' ? 'white' : 'black';
     cg.current.set({

@@ -36,17 +36,29 @@
 }
 
 html, body { background: var(--color-ink); color: var(--color-bone); }
+/* Feel like an app, not a page (the TrainOS recipe): the page itself never moves, so iOS has
+   nothing to rubber-band. The header stays put and only <main> scrolls. */
+html { height: 100%; overflow: hidden; }
 body {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation; /* no double-tap zoom */
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   font-feature-settings: "cv11", "ss01";
-  min-height: 100dvh;
   background:
     radial-gradient(1200px 600px at 20% -10%, rgba(201, 166, 107, 0.07), transparent 60%),
     radial-gradient(900px 500px at 110% 10%, rgba(120, 80, 50, 0.08), transparent 60%),
     var(--color-ink);
   background-attachment: fixed;
 }
+#root { height: 100%; }
+button { -webkit-user-select: none; user-select: none; }
 ::selection { background: rgba(201, 166, 107, 0.35); }
 
 .tap { min-height: var(--target); min-width: var(--target); }
