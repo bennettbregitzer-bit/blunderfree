@@ -5,7 +5,8 @@ import { stream, getJson } from '../api.js';
 export default (me) => ({
   mode: 'server',
   me: async () => me,
-  games: (months = 2) => getJson(`/api/games?months=${months}`),
+  // pull: the player opened the app or swiped down; the server fetches fresh and starts reviewing.
+  games: (months = 2, { pull = false } = {}) => getJson(`/api/games?months=${months}${pull ? '&pull=1' : ''}`),
   reviewStats: () => getJson('/api/insights'),
   async analysis(id, onProgress = () => {}) {
     let out, err;

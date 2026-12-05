@@ -12,16 +12,16 @@ const PERIODS = [[30, '30 days'], [90, '90 days'], [183, '6 months']];
 const pct = (x) => (x == null ? '·' : `${Math.round(x * 100)}%`);
 const pill = (on) => `tap shrink-0 rounded-full px-4 text-[13px] font-semibold transition ${on ? 'bg-[#c9a66b] text-[#1a1410]' : 'bg-[#1c1815] text-[#a09382] ring-1 ring-[#2e2722] hover:text-[#ece4d8]'}`;
 
-export default function Insights({ api, me, go }) {
+export default function Insights({ api, me, go, stamp = 0 }) {
   const [games, setGames] = useState(null);
   const [stats, setStats] = useState([]);
   const [error, setError] = useState('');
   const [tc, setTc] = useState('all');
   const [days, setDays] = useState(90);
   useEffect(() => {
-    api.games(6).then((r) => setGames(r.games)).catch((e) => setError(e.message));
+    api.games(6, { pull: stamp > 0 }).then((r) => setGames(r.games)).catch((e) => setError(e.message));
     api.reviewStats().then(setStats).catch(() => {});
-  }, [api]);
+  }, [api, stamp]);
 
   const tcs = useMemo(() => {
     const n = {}; (games || []).forEach((g) => { n[g.timeClass] = (n[g.timeClass] || 0) + 1; });

@@ -9,6 +9,7 @@ import { backend } from './backend/index.js';
 import { saveProfile } from './backend/browser.js';
 import { APP_NAME } from '../core/brand.mjs';
 import { standalone } from './appFeel.js';
+import { usePull, PullIndicator } from './usePull.jsx';
 
 export default function App() {
   const [path, setPath] = useState(location.pathname);
@@ -34,6 +35,25 @@ export default function App() {
   const insights = path.startsWith('/insights');
   const coachTab = path.match(/^\/coach(?:\/([\w-]+))?/);
   const needsProfile = me?.mode === 'browser' && !me.profile?.chesscom && !me.profile?.lichess;
+  const onList = !!me && !needsProfile && !editing && !gameId && !puzzleTab && !coachTab;   // Games or Insights
+
+  // Ask for the latest games when the app opens, when it comes back on screen, and on a swipe
+  // down. stamp tells the Games and Insights pages to reload; on the self-hosted version the
+  // pull also starts the background review of a game you just finished, whatever page is open.
+  const [stamp, setStamp] = useState(0);
+  const pullLatest = () => api?.games(2, { pull: true }).catch(() => {});
+  useEffect(() => { if (me?.mode === 'server' && !onList) pullLatest(); }, [!!me]);
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (Date.now() - hiddenAt < 20_000) return;
+      if (onList) setStamp((n) => n + 1); else if (me?.mode === 'server') pullLatest();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [api, me, onList]);
+  const { pull, dragging, busy } = usePull(main, { enabled: onList, onPull: async () => { await pullLatest(); setStamp((n) => n + 1); } });
   const onSave = async (p) => { saveProfile(p); setMe(await api.me()); setEditing(false); };
 
   return (
@@ -53,14 +73,17 @@ export default function App() {
           <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{coachTab ? 'Ask anything. The coach plays it out on the board.' : insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
         </div>
       </header>
-      <main ref={main} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <main ref={main} className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <PullIndicator pull={pull} busy={busy} dragging={dragging} />
+      <div style={pull ? { transform: `translateY(${pull}px)`, transition: dragging ? 'none' : 'transform .25s ease' } : { transition: 'transform .25s ease' }}>
       {!me ? null
         : coachTab ? <Coach api={api} me={me} go={go} id={coachTab[1]} />
         : puzzleTab ? <Puzzles api={api} me={me} go={go} tab={puzzleTab[1]} />
-        : insights && !needsProfile && !editing ? <Insights api={api} me={me} go={go} />
+        : insights && !needsProfile && !editing ? <Insights api={api} me={me} go={go} stamp={stamp} />
         : needsProfile || editing ? <Welcome profile={me.profile} onSave={onSave} onCancel={editing ? () => setEditing(false) : null} />
         : gameId ? <Review key={gameId} id={gameId} go={go} api={api} me={me} />
-        : <GameList go={go} api={api} me={me} onAccounts={me.mode === 'browser' ? () => setEditing(true) : null} />}
+        : <GameList go={go} api={api} me={me} stamp={stamp} onAccounts={me.mode === 'browser' ? () => setEditing(true) : null} />}
+      </div>
       </main>
     </div>
   );

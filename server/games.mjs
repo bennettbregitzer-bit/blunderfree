@@ -12,7 +12,8 @@ import {
 const UA = { 'User-Agent': 'BlunderFree self-hosted' };
 const ua = (url, init = {}) => fetch(url, { ...init, headers: { ...UA, ...(init.headers || {}) } });
 
-const FRESH_MS = 120_000;
+const FRESH_MS = 55_000;  // the background check runs every minute
+const PULL_MS = 10_000;   // a pull (opening the app, swiping down) only reuses a copy this new
 // fresh(savedAtMs) says whether a saved copy can be used as is.
 async function cached(file, fresh, load) {
   try {
@@ -25,23 +26,24 @@ async function cached(file, fresh, load) {
   return data;
 }
 
-const recent = (at) => Date.now() - at < FRESH_MS;
-const ccMonth = (user, key) => cached(join(DATA, `${user.toLowerCase()}-${key}.json`),
-  (at) => monthComplete(key, at) || recent(at), () => chesscomMonth(user, key, ua));
-const liRecent = (user) => cached(join(DATA, `lichess-${user.toLowerCase()}.json`), recent, () => lichessRecent(user, 300, ua));
+const recent = (at, pull) => Date.now() - at < (pull ? PULL_MS : FRESH_MS);
+const ccMonth = (user, key, pull) => cached(join(DATA, `${user.toLowerCase()}-${key}.json`),
+  (at) => monthComplete(key, at) || recent(at, pull), () => chesscomMonth(user, key, ua));
+const liRecent = (user, pull) => cached(join(DATA, `lichess-${user.toLowerCase()}.json`), (at) => recent(at, pull), () => lichessRecent(user, 300, ua));
 
 // Recent games from every linked account, newest first. A failing source does not hide the other.
-export async function recentGames(months = 2) {
+// pull: the player asked for the latest (opened the app, swiped down), so fetch fresh.
+export async function recentGames(months = 2, { pull = false } = {}) {
   const p = await profile();
   const games = [], errors = [];
   if (p.chesscom) {
     for (const key of recentMonthKeys(months)) {
-      try { games.push(...(await ccMonth(p.chesscom, key)).filter(chesscomPlayable).map((g) => chesscomSummary(g, p.chesscom))); }
+      try { games.push(...(await ccMonth(p.chesscom, key, pull)).filter(chesscomPlayable).map((g) => chesscomSummary(g, p.chesscom))); }
       catch (e) { errors.push(`chess.com: ${e.message}`); break; }
     }
   }
   if (p.lichess) {
-    try { games.push(...(await liRecent(p.lichess)).filter(lichessPlayable).map((g) => lichessSummary(g, p.lichess))); }
+    try { games.push(...(await liRecent(p.lichess, pull)).filter(lichessPlayable).map((g) => lichessSummary(g, p.lichess))); }
     catch (e) { errors.push(`Lichess: ${e.message}`); }
   }
   return { games: games.sort((a, b) => b.endTime - a.endTime), errors };

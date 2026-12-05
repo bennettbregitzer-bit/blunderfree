@@ -4,15 +4,27 @@ import { parseGameRef } from '../core/sources.mjs';
 
 const TC = ['all', 'blitz', 'rapid', 'bullet', 'classical', 'daily'];
 
-export default function GameList({ go, api, me, onAccounts }) {
+export default function GameList({ go, api, me, onAccounts, stamp = 0 }) {
   const [games, setGames] = useState(null);
   const [error, setError] = useState(null);
   const [warnings, setWarnings] = useState([]);
   const [tc, setTc] = useState('all');
   const [link, setLink] = useState('');
+  const [reviewing, setReviewing] = useState(null);
+  const load = (pull) => api.games(2, { pull }).then((r) => {
+    setGames(r.games); setWarnings(r.errors || []); setReviewing(r.reviewing || null); setError(null);
+    return r;
+  });
+  // Every visit, every return to the app and every swipe down asks for the latest games.
+  useEffect(() => { load(true).catch((e) => setError(e.message)); }, [api, stamp]);
+  // On the self-hosted version, a game finished in the last day is reviewed in the background:
+  // check back every 10 seconds until it is done, so its card flips to the accuracy on its own.
+  const waitingOn = me.mode === 'server' && (games || []).some((g) => !g.reviewed && Date.now() / 1000 - g.endTime < 86_400);
   useEffect(() => {
-    api.games().then((r) => { setGames(r.games); setWarnings(r.errors || []); }).catch((e) => setError(e.message));
-  }, [api]);
+    if (!waitingOn) return;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') load(false).catch(() => {}); }, 10_000);
+    return () => clearInterval(t);
+  }, [waitingOn, api]);
   const p = me.profile || {};
   const who = [p.chesscom && `${p.chesscom} · chess.com`, p.lichess && `${p.lichess} · Lichess`].filter(Boolean).join('   ');
   const tcs = useMemo(() => TC.filter((t) => t === 'all' || (games || []).some((g) => g.timeClass === t)), [games]);
@@ -81,7 +93,9 @@ export default function GameList({ go, api, me, onAccounts }) {
               <span className="tabular-nums text-[#6f655a]">you {g.myRating}</span>
               {g.reviewed
                 ? <span className="ml-auto rounded-md bg-[#c9a66b]/15 px-2 py-0.5 font-semibold tabular-nums text-[#e3c891]">{g.accuracy}% accuracy</span>
-                : <span className="ml-auto text-[#5c534a] group-hover:text-[#c9a66b]">Review →</span>}
+                : reviewing === g.id
+                  ? <span className="ml-auto flex items-center gap-1.5 text-[#c9a66b]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#c9a66b]" />Reviewing now</span>
+                  : <span className="ml-auto text-[#5c534a] group-hover:text-[#c9a66b]">Review →</span>}
             </div>
           </button>
         ))}

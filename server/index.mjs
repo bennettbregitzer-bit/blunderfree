@@ -37,15 +37,21 @@ const fail = (res, e) => res.status(500).json({ error: e.message || String(e) })
 
 app.get('/api/me', async (req, res) => res.json({ app: APP_NAME, mode: 'server', profile: await profile(), coach: true, model: MODEL, engine: gameEngine.label }));
 
+let watcher = null; // background reviews, started at the bottom
+
+// pull=1: the player opened the app or swiped down, so fetch fresh and look for new games to
+// review right away.
 app.get('/api/games', async (req, res) => {
   try {
     const months = Math.min(12, Math.max(1, Number(req.query.months || 2)));
-    const { games, errors } = await recentGames(months);
+    const pull = req.query.pull === '1';
+    const { games, errors } = await recentGames(months, { pull });
+    if (pull) watcher?.sweepNow();
     const withState = await Promise.all(games.slice(0, months > 2 ? 3000 : 400).map(async (g) => {
       const a = await cachedAnalysis(g.id);
       return { ...g, reviewed: !!a, accuracy: a ? a.accuracy[g.color === 'white' ? 'w' : 'b'] : null };
     }));
-    res.json({ games: withState, errors });
+    res.json({ games: withState, errors, reviewing: watcher?.reviewing || null });
   } catch (e) { fail(res, e); }
 });
 
@@ -169,7 +175,7 @@ if (existsSync(DIST)) {
 }
 
 app.listen(PORT, HOST, () => console.log(`${APP_NAME} on http://${HOST}:${PORT}`));
-startWatcher({ analyse: (id) => analysisJob(id).job, coach: (a) => coachNotes(a, liveEngine) });
+watcher = startWatcher({ analyse: (id) => analysisJob(id).job, coach: (a) => coachNotes(a, liveEngine) });
 const stop = () => { gameEngine.quit(); liveEngine.quit(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

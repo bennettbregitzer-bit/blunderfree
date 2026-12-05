@@ -1,4 +1,4 @@
-// Background reviews. Every few minutes, look for games the player finished recently and run the
+// Background reviews. Every minute, look for games the player finished recently and run the
 // engine pass and the coach's notes on them, so a game is ready by the time it is opened.
 // One game at a time, newest first. Each coach pass uses Claude on the subscription, so only
 // recent games are picked up (REVIEW_WINDOW_HOURS), never the whole history.
@@ -6,16 +6,17 @@ import { recentGames } from './games.mjs';
 import { cachedAnalysis } from './analyze.mjs';
 import { loadCoach } from './coach.mjs';
 
-const EVERY_MS = Number(process.env.WATCH_MINUTES || 3) * 60_000;
+const EVERY_MS = Number(process.env.WATCH_MINUTES || 1) * 60_000;
 const WINDOW_MS = Number(process.env.REVIEW_WINDOW_HOURS || 24) * 3_600_000;
 const MAX_TRIES = 2;
 
 const log = (...a) => console.log(new Date().toISOString(), '[watch]', ...a);
 
 export function startWatcher({ analyse, coach }) {
-  if (process.env.WATCH === 'off') return log('off (WATCH=off)');
+  if (process.env.WATCH === 'off') { log('off (WATCH=off)'); return null; }
   const failures = new Map(); // game id -> failed attempts, so a broken game is not retried forever
   let busy = false;
+  const state = { reviewing: null }; // the game being reviewed right now, for the game list
 
   async function sweep() {
     if (busy) return;
@@ -30,6 +31,7 @@ export function startWatcher({ analyse, coach }) {
           const hadCoach = !!(await loadCoach(g.id))?.notes;
           if (a && hadCoach) continue;
           const t0 = Date.now();
+          state.reviewing = g.id;
           if (!a) a = await analyse(g.id);
           if (!hadCoach) await coach(a);
           log(`reviewed ${g.id} vs ${g.opponent} (${g.result}) in ${Math.round((Date.now() - t0) / 1000)}s`);
@@ -42,10 +44,13 @@ export function startWatcher({ analyse, coach }) {
       log(`sweep failed: ${e.message}`);
     } finally {
       busy = false;
+      state.reviewing = null;
     }
   }
 
   log(`on: every ${EVERY_MS / 60_000} min, games from the last ${WINDOW_MS / 3_600_000} h`);
   setTimeout(sweep, 15_000).unref();
   setInterval(sweep, EVERY_MS).unref();
+  // sweepNow: the player just pulled, so look now instead of waiting for the next minute.
+  return { sweepNow: () => { sweep(); }, get reviewing() { return state.reviewing; } };
 }

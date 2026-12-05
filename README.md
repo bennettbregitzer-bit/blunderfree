@@ -38,7 +38,7 @@ The self-hosted version adds:
 - **Honesty guardrails.** Language models get chess wrong. The coach never states a line from memory: it has to check every line with Stockfish and a legality checker before writing it, and the server checks every line again before showing it. A line that fails goes back to the coach once to fix; if it still fails, it is removed.
 - **A Coach tab.** An open chat with the coach next to a board it drives, not tied to any game. Ask for an opening you can play every game, a plan, or what to study, and it plays the lines out on the board: the first one plays by itself, the rest are buttons. It knows the openings you actually play and how you score with them, names every opening from the Lichess opening list, and checks every line with Stockfish first. Set up any position (paste a FEN) or move pieces and ask about the board. Conversations are saved.
 - **A notebook.** Say "log that" and the coach adds a lesson or pattern to `LOG.md`. It reads your recent notebook and your player profile before every game, so it can say "this is the third game in a row you threw a winning position".
-- **Background reviews.** Every 3 minutes it checks for games you finished in the last 24 hours and reviews them, so a game is ready before you open it.
+- **Background reviews.** Every minute it checks for games you finished in the last 24 hours and reviews them, so a game is ready before you open it (about 2 to 4 minutes after it ends). Opening the app, coming back to it, or swiping down on the game list checks right away.
 
 ### Run it
 

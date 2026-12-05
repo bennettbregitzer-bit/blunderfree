@@ -30,7 +30,8 @@ let bookPromise;
 const book = () => (bookPromise ??= Promise.all('abcde'.split('').map((l) => fetch(`/openings/${l}.tsv`).then((r) => r.text()))).then(buildBook));
 
 const FRESH_MS = 120_000;
-const recent = (at) => Date.now() - at < FRESH_MS;
+const PULL_MS = 10_000; // a pull (opening the app, swiping down) only reuses a copy this new
+const recent = (at, pull) => Date.now() - at < (pull ? PULL_MS : FRESH_MS);
 async function cached(key, fresh, load) {
   const hit = await store.get('cache', key).catch(() => null);
   if (hit && fresh(hit.at)) return hit.data;
@@ -38,8 +39,8 @@ async function cached(key, fresh, load) {
   await store.set('cache', key, { at: Date.now(), data }).catch(() => {});
   return data;
 }
-const ccMonth = (user, key) => cached(`cc:${user.toLowerCase()}:${key}`, (at) => monthComplete(key, at) || recent(at), () => chesscomMonth(user, key));
-const liRecent = (user) => cached(`li:${user.toLowerCase()}`, recent, () => lichessRecent(user, 300));
+const ccMonth = (user, key, pull) => cached(`cc:${user.toLowerCase()}:${key}`, (at) => monthComplete(key, at) || recent(at, pull), () => chesscomMonth(user, key));
+const liRecent = (user, pull) => cached(`li:${user.toLowerCase()}`, (at) => recent(at, pull), () => lichessRecent(user, 300));
 
 async function loadGame(id) {
   const p = getProfile() || {};
@@ -71,17 +72,17 @@ export default {
     return { app: APP_NAME, mode: 'browser', profile: getProfile(), coach: false, engine: gameEngine.label, depth: DEPTH };
   },
 
-  async games(months = 2) {
+  async games(months = 2, { pull = false } = {}) {
     const p = getProfile() || {};
     const games = [], errors = [];
     if (p.chesscom) {
       for (const key of recentMonthKeys(months)) {
-        try { games.push(...(await ccMonth(p.chesscom, key)).filter(chesscomPlayable).map((g) => chesscomSummary(g, p.chesscom))); }
+        try { games.push(...(await ccMonth(p.chesscom, key, pull)).filter(chesscomPlayable).map((g) => chesscomSummary(g, p.chesscom))); }
         catch (e) { errors.push(`chess.com: ${e.message}`); break; }
       }
     }
     if (p.lichess) {
-      try { games.push(...(await liRecent(p.lichess)).filter(lichessPlayable).map((g) => lichessSummary(g, p.lichess))); }
+      try { games.push(...(await liRecent(p.lichess, pull)).filter(lichessPlayable).map((g) => lichessSummary(g, p.lichess))); }
       catch (e) { errors.push(`Lichess: ${e.message}`); }
     }
     const index = await store.all('index').catch(() => ({}));
