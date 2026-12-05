@@ -20,7 +20,18 @@ function playSans(fen, sans) {
 }
 
 const fresh = (root = START_FEN) => ({ root, moves: [], idx: 0, source: 'explore' });
-const isMobile = () => window.matchMedia('(max-width: 1023px)').matches;
+const WIDE = '(min-width: 1024px)';
+// Desktop shows the board and the chat side by side; a phone shows one at a time.
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 // "as Black" turns the board around; a message naming only White turns it back.
 const sideOf = (text) => (/\bblack\b/i.test(text) ? 'black' : /\bwhite\b/i.test(text) ? 'white' : null);
 
@@ -38,6 +49,8 @@ export default function Coach({ api, me, go, id }) {
   const [orientation, setOrientation] = useState('white');
   const [pending, setPending] = useState(null);
   const [liveEval, setLiveEval] = useState(null);
+  const wide = useWide();
+  const [view, setView] = useState('chat'); // phone only: 'chat' or 'board'
   const evalCache = useRef(new Map());
 
   // Open a saved conversation when the address names one.
@@ -53,7 +66,7 @@ export default function Coach({ api, me, go, id }) {
       const side = [...s.chat].reverse().map((m) => m.role === 'user' && sideOf(m.text)).find(Boolean);
       if (side) setOrientation(side);
       const i = s.chat.findLastIndex((m) => m.role === 'coach' && m.tags?.length);
-      if (i >= 0) showTag(s.chat[i].tags[0], { scroll: false, from: s.chat[i - 1]?.board });
+      if (i >= 0) showTag(s.chat[i].tags[0], { open: false, play: window.matchMedia(WIDE).matches, from: s.chat[i - 1]?.board });
     }).catch((e) => live && setLoadError(e.message));
     return () => { live = false; };
   }, [id]);
@@ -113,15 +126,22 @@ export default function Coach({ api, me, go, id }) {
 
   // from: the board the question was asked about. A "here" line from a position reached from the
   // start keeps those moves in front of it, so the opening's name and the move numbers carry on.
-  const showTag = (tag, { scroll = true, from } = {}) => {
+  // open: a tap on a line, which on a phone switches to the board. play: start playing it now
+  // (on a phone a line the coach just sent waits until the board is on screen).
+  const showTag = (tag, { open = true, play = true, from } = {}) => {
     let root = tag.root, prefix = tag.prefix || [];
     if (root !== START_FEN && from?.fen === root && from.moves?.length) {
       const path = playSans(START_FEN, from.moves);
       if (path.length === from.moves.length && path.at(-1).fen === root) { root = START_FEN; prefix = [...path, ...prefix]; }
     }
     setBoard({ root, moves: [...prefix, ...(tag.moves || [])], idx: prefix.length, start: prefix.length,
-      source: 'coach', tag, shapes: tag.shapes, autoplay: tag.kind === 'line' });
-    if (scroll && isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
+      source: 'coach', tag, shapes: tag.shapes, autoplay: play && tag.kind === 'line' });
+    if (open) setView('board');
+  };
+  const waiting = board.source === 'coach' && board.tag?.kind === 'line' && board.idx === board.start && !board.autoplay;
+  const openBoard = () => {
+    setView('board');
+    if (waiting) setBoard((b) => ({ ...b, autoplay: true }));
   };
 
   const shapes = useMemo(() => {
@@ -154,35 +174,53 @@ export default function Coach({ api, me, go, id }) {
           if (isNew) go(`/coach/${e.id}`, { keepScroll: true });
           if (side) setOrientation(side);
           // The coach drives the board: its first line or arrows go up straight away.
-          if (e.message.tags?.length) showTag(e.message.tags[0], { scroll: false, from: boardNow });
+          if (e.message.tags?.length) showTag(e.message.tags[0], { open: false, play: wide, from: boardNow });
         }
         if (e.type === 'error') setPending((p) => p && { ...p, error: e.error, status: null });
       });
     } catch (e) { setPending((p) => p && { ...p, error: e.message, status: null }); }
   };
 
-  const newChat = () => { setStudy(null); setPending(null); setBoard(fresh()); setOrientation('white'); go('/coach'); };
+  const newChat = () => { setStudy(null); setPending(null); setBoard(fresh()); setOrientation('white'); setView('chat'); go('/coach'); };
 
   if (!me.coach) return <NoCoach />;
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] max-w-[1500px] flex-col gap-2 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 lg:h-[calc(100dvh-64px)] lg:flex-row lg:gap-5 lg:px-6 lg:pb-5 lg:pt-3">
-      {/* Board column. On a phone the page is one screen tall: the board takes what the chat leaves. */}
-      <section className="mx-auto flex w-full min-w-0 max-w-[min(100%,calc(100dvh-27rem-env(safe-area-inset-top)))] shrink-0 flex-col gap-2 lg:mx-0 lg:h-full lg:w-[min(calc(100dvh-250px),calc(100vw-560px))] lg:max-w-none lg:shrink-0">
+      {/* Phone: one screen tall, the chat or the board. */}
+      {!wide && (
+        <div className="flex shrink-0 gap-1 rounded-xl bg-[#151210] p-1 ring-1 ring-[#2e2722]">
+          {[['chat', 'Chat'], ['board', 'Board']].map(([v, label]) => (
+            <button key={v} onClick={() => (v === 'board' ? openBoard() : setView('chat'))}
+              className={`tap relative flex-1 rounded-lg text-[13.5px] font-semibold transition ${view === v ? 'bg-[#2a231e] text-[#e3c891]' : 'text-[#8f8374]'}`}>
+              {label}
+              {v === 'board' && waiting && view !== 'board' && <span className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#c9a66b]" />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Board column */}
+      {(wide || view === 'board') && <section className="mx-auto flex w-full min-w-0 max-w-[min(100%,calc(100dvh-19rem-env(safe-area-inset-top)))] flex-1 flex-col gap-2 lg:mx-0 lg:h-full lg:flex-none lg:w-[min(calc(100dvh-250px),calc(100vw-560px))] lg:max-w-none lg:shrink-0">
         <div className="flex gap-2.5">
           <div className="hidden lg:block"><EvalBar score={liveEval?.fen === fen ? liveEval.eval : null} orientation={orientation} /></div>
           <div className="min-w-0 flex-1">
             <Board fen={fen} orientation={orientation} lastMove={lastMove} shapes={shapes} onMove={onMove} />
           </div>
         </div>
-        <MoveStrip board={board} live={liveEval?.fen === fen ? liveEval : null} onIdx={toIdx}
+        <MoveStrip board={board} live={liveEval?.fen === fen ? liveEval : null} last={liveEval} onIdx={toIdx}
           onReset={() => setBoard(fresh())} onFen={(f) => { setBoard(fresh(f)); setOrientation(new Chess(f).turn() === 'w' ? 'white' : 'black'); }} />
         <Controls onStep={step} onStart={() => toIdx(0)} onEnd={() => toIdx(board.moves.length)}
           onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} />
-      </section>
+        {!wide && (
+          <button onClick={() => setView('chat')} className="tap mt-auto rounded-xl border border-[#c9a66b]/50 text-[14px] font-semibold text-[#e3c891] hover:bg-[#c9a66b]/10">
+            Back to chat
+          </button>
+        )}
+      </section>}
 
       {/* Conversation */}
-      <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#2e2722] bg-[#151210]/90 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)] lg:h-full">
+      <section className={`${wide || view === 'chat' ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#2e2722] bg-[#151210]/90 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)] lg:h-full`}>
         <ChatHeader api={api} study={study} onNew={newChat} onOpen={(sid) => { setPending(null); go(`/coach/${sid}`); }} />
         <Conversation study={study} pending={pending} loadError={loadError} onAsk={ask} onTag={showTag} activeTag={board.tag}
           hasBoardMoves={board.moves.length > 0 || board.root !== START_FEN} />
@@ -192,7 +230,10 @@ export default function Coach({ api, me, go, id }) {
 }
 
 // The moves on the board, the opening's name and Stockfish's number, plus starting over.
-function MoveStrip({ board, live, onIdx, onReset, onFen }) {
+// last: Stockfish's answer for the previous position, so the opening's name holds steady while
+// the next one is on its way.
+function MoveStrip({ board, live, last, onIdx, onReset, onFen }) {
+  const named = (live || last)?.opening;
   const [fenOpen, setFenOpen] = useState(false);
   const [fenText, setFenText] = useState('');
   const [fenError, setFenError] = useState(null);
@@ -214,8 +255,8 @@ function MoveStrip({ board, live, onIdx, onReset, onFen }) {
   return (
     <div className="rounded-xl border border-[#2e2722] bg-[#151210]/80 px-2.5 py-2">
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[#e3c891]" title={live?.opening?.name || ''}>
-          {live?.opening ? live.opening.name : board.root === START_FEN ? (board.idx ? 'Off the opening list' : 'Starting position') : 'Your position'}
+        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[#e3c891]" title={named?.name || ''}>
+          {named ? named.name : board.root === START_FEN ? (board.idx ? 'Off the opening list' : 'Starting position') : 'Your position'}
         </span>
         {live?.text && <span className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-[#ddd3c4]">{live.text}</span>}
         <button onClick={() => setFenOpen((o) => !o)} className="tap -my-1 shrink-0 rounded-lg px-2 text-[12px] font-semibold text-[#8f8374] hover:text-[#e3c891]">Set up</button>
