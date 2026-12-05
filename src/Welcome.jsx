@@ -28,7 +28,7 @@ export default function Welcome({ profile, onSave, onCancel }) {
   return (
     <div className="mx-auto flex min-h-full max-w-[560px] flex-col justify-center px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8">
       <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.025em] text-ink lg:text-[44px]">{onCancel ? 'Your accounts' : `Welcome to ${APP_NAME}`}</h1>
-      {!onCancel && <p className="mt-3 text-[17px] leading-relaxed text-ink-2">Free game review. {APP_TAGLINE}</p>}
+      {!onCancel && <p className="mt-3 text-[17px] leading-relaxed text-ink-2">{APP_TAGLINE}</p>}
 
       <form onSubmit={submit} className="mt-7 space-y-3">
         <label className="block">
