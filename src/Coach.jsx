@@ -161,7 +161,7 @@ export default function Coach({ api, me, go, id }) {
     } catch (e) { setPending((p) => p && { ...p, error: e.message, status: null }); }
   };
 
-  const newChat = () => { setStudy(null); setPending(null); setBoard(fresh()); go('/coach'); };
+  const newChat = () => { setStudy(null); setPending(null); setBoard(fresh()); setOrientation('white'); go('/coach'); };
 
   if (!me.coach) return <NoCoach />;
 
