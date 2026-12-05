@@ -20,3 +20,15 @@ export function ago(unix) {
   if (d < 7) return `${Math.round(d)}d ago`;
   return new Date(unix * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
+
+// "Lost on time", "Won by checkmate", "Drawn by repetition": the result and how it ended, as a phrase.
+const HOW = {
+  checkmated: 'by checkmate', resigned: 'by resignation', timeout: 'on time', abandoned: 'by abandonment',
+  timevsinsufficient: 'on time vs. no material', agreed: 'by agreement', repetition: 'by repetition',
+  stalemate: 'by stalemate', insufficient: 'on material', '50move': 'by the 50-move rule',
+};
+export function endText(result, how) {
+  const verb = result === 'win' ? 'Won' : result === 'loss' ? 'Lost' : 'Drawn';
+  return HOW[how] ? `${verb} ${HOW[how]}` : verb;
+}
+export const resultTone = (result) => (result === 'win' ? 'text-win' : result === 'loss' ? 'text-loss' : 'text-ink-2');

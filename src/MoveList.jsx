@@ -18,17 +18,17 @@ export default function MoveList({ moves, ply, onJump, myColor }) {
   for (let i = 0; i < moves.length; i += 2) rows.push([moves[i], moves[i + 1]]);
   const cell = (m) => m && (
     <button key={m.ply} onClick={() => onJump(m.ply)} data-current={m.ply === ply}
-      className={`tap flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-[13.5px] transition-colors ${
-        m.ply === ply ? 'bg-[#c9a66b]/20 text-[#f3e6cc]' : 'hover:bg-white/5'} ${m.color === myColor ? 'font-semibold' : 'text-[#cfc4b4]'}`}>
+      className={`tap flex items-center gap-1.5 rounded-md px-2 py-1 text-left text-[14px] transition-colors ${
+        m.ply === ply ? 'bg-accent/20 text-ink' : 'hover:bg-surface-2'} ${m.color === myColor ? 'font-semibold' : 'text-ink-2'}`}>
       <span className="w-[18px]">{SHOW.has(m.cls) && <Badge cls={m.cls} size={16} />}</span>
-      <span className="tabular-nums">{m.san}</span>
+      <span className="num">{m.san}</span>
     </button>
   );
   return (
     <div ref={box} className="scroll-thin max-h-[360px] overflow-y-auto pr-1 lg:h-full lg:max-h-none">
       {rows.map(([w, b], i) => (
-        <div key={i} className={`grid grid-cols-[2.2rem_1fr_1fr] items-center gap-1 rounded-md ${i % 2 ? '' : 'bg-white/[0.02]'}`}>
-          <span className="pl-2 text-[12px] tabular-nums text-[#6f655a]">{i + 1}.</span>
+        <div key={i} className={`grid grid-cols-[2.2rem_1fr_1fr] items-center gap-1 rounded-md ${i % 2 ? '' : 'bg-surface-2/50'}`}>
+          <span className="num pl-2 text-[13px] text-ink-3">{i + 1}.</span>
           {cell(w)}{cell(b) || <span />}
         </div>
       ))}

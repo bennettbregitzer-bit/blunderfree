@@ -189,12 +189,12 @@ export default function Coach({ api, me, go, id }) {
     <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-2 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 lg:flex-row lg:gap-5 lg:px-6 lg:pb-5 lg:pt-3">
       {/* Phone: one screen tall, the chat or the board. */}
       {!wide && (
-        <div className="flex shrink-0 gap-1 rounded-xl bg-[#151210] p-1 ring-1 ring-[#2e2722]">
+        <div className="flex shrink-0 gap-1 rounded-xl bg-surface p-1 ring-1 ring-line">
           {[['chat', 'Chat'], ['board', 'Board']].map(([v, label]) => (
             <button key={v} onClick={() => (v === 'board' ? openBoard() : setView('chat'))}
-              className={`tap relative flex-1 rounded-lg text-[13.5px] font-semibold transition ${view === v ? 'bg-[#2a231e] text-[#e3c891]' : 'text-[#8f8374]'}`}>
+              className={`tap relative flex-1 rounded-lg text-[14px] font-semibold transition ${view === v ? 'bg-surface-3 text-ink' : 'text-ink-3'}`}>
               {label}
-              {v === 'board' && waiting && view !== 'board' && <span className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-[#c9a66b]" />}
+              {v === 'board' && waiting && view !== 'board' && <span className="absolute right-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent" />}
             </button>
           ))}
         </div>
@@ -213,14 +213,14 @@ export default function Coach({ api, me, go, id }) {
         <Controls onStep={step} onStart={() => toIdx(0)} onEnd={() => toIdx(board.moves.length)}
           onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} />
         {!wide && (
-          <button onClick={() => setView('chat')} className="tap mt-auto rounded-xl border border-[#c9a66b]/50 text-[14px] font-semibold text-[#e3c891] hover:bg-[#c9a66b]/10">
+          <button onClick={() => setView('chat')} className="tap mt-auto rounded-xl border border-line-2 text-[14px] font-semibold text-accent-2 hover:border-ink-3 hover:text-ink">
             Back to chat
           </button>
         )}
       </section>}
 
       {/* Conversation */}
-      <section className={`${wide || view === 'chat' ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#2e2722] bg-[#151210]/90 shadow-[0_20px_60px_-30px_rgba(0,0,0,.8)] lg:h-full`}>
+      <section className={`${wide || view === 'chat' ? 'flex' : 'hidden'} min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-surface lg:h-full`}>
         <ChatHeader api={api} study={study} onNew={newChat} onOpen={(sid) => { setPending(null); go(`/coach/${sid}`); }} />
         <Conversation study={study} pending={pending} loadError={loadError} onAsk={ask} onTag={showTag} activeTag={board.tag}
           hasBoardMoves={board.moves.length > 0 || board.root !== START_FEN} />
@@ -253,26 +253,26 @@ function MoveStrip({ board, live, last, onIdx, onReset, onFen }) {
     catch { setFenError('That is not a legal position.'); }
   };
   return (
-    <div className="rounded-xl border border-[#2e2722] bg-[#151210]/80 px-2.5 py-2">
+    <div className="rounded-xl border border-line bg-surface/80 px-2.5 py-2">
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold text-[#e3c891]" title={named?.name || ''}>
+        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-ink" title={named?.name || ''}>
           {named ? named.name : board.root === START_FEN ? (board.idx ? 'Off the opening list' : 'Starting position') : 'Your position'}
         </span>
-        {live?.text && <span className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-[#ddd3c4]">{live.text}</span>}
-        <button onClick={() => setFenOpen((o) => !o)} className="tap -my-1 shrink-0 rounded-lg px-2 text-[12px] font-semibold text-[#8f8374] hover:text-[#e3c891]">Set up</button>
-        <button onClick={onReset} className="tap -my-1 shrink-0 rounded-lg px-2 text-[12px] font-semibold text-[#8f8374] hover:text-[#e3c891]">Reset</button>
+        {live?.text && <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[13px] num font-semibold text-ink-2">{live.text}</span>}
+        <button onClick={() => setFenOpen((o) => !o)} className="tap -my-1 shrink-0 rounded-lg px-2 text-[13px] font-semibold text-ink-3 hover:text-ink">Set up</button>
+        <button onClick={onReset} className="tap -my-1 shrink-0 rounded-lg px-2 text-[13px] font-semibold text-ink-3 hover:text-ink">Reset</button>
       </div>
       {fenOpen && (
         <form onSubmit={submitFen} className="mt-2 flex gap-2">
           <input value={fenText} onChange={(e) => setFenText(e.target.value)} placeholder="Paste a FEN" autoFocus
-            className="tap min-w-0 flex-1 rounded-lg border border-[#3b332c] bg-[#1c1815] px-3 text-[13px] text-[#ece4d8] placeholder:text-[#6f655a] focus:border-[#c9a66b]/70 focus:outline-none" />
-          <button className="tap shrink-0 rounded-lg bg-[#c9a66b] px-3 text-[13px] font-semibold text-[#1a1410]">Load</button>
+            className="tap min-w-0 flex-1 rounded-lg border border-line-2 bg-surface-2 px-3 text-[16px] text-ink placeholder:text-ink-3 focus:border-accent/70 focus:outline-none" />
+          <button className="tap shrink-0 rounded-lg bg-accent px-3 text-[13px] font-semibold text-on-accent">Load</button>
         </form>
       )}
-      {fenError && <p className="mt-1 text-[12px] text-[#e0646a]">{fenError}</p>}
+      {fenError && <p className="mt-1 text-[13px] text-loss">{fenError}</p>}
       {board.moves.length > 0 && (
         <div ref={strip} className="scroll-thin mt-1.5 flex gap-0.5 overflow-x-auto pb-0.5">
-          <button onClick={() => onIdx(0)} className={`shrink-0 rounded px-1.5 py-0.5 text-[12.5px] ${board.idx === 0 ? 'bg-[#c9a66b] text-[#1a1410]' : 'text-[#a09382] hover:text-[#ece4d8]'}`}>start</button>
+          <button onClick={() => onIdx(0)} className={`shrink-0 rounded px-1.5 py-0.5 text-[14px] ${board.idx === 0 ? 'bg-accent text-on-accent' : 'text-ink-3 hover:text-ink'}`}>Start</button>
           {board.moves.map((m, i) => {
             const label = white ? `${n}. ${m.san}` : i === 0 ? `${n}... ${m.san}` : m.san;
             if (!white) n++;
@@ -280,7 +280,7 @@ function MoveStrip({ board, live, last, onIdx, onReset, onFen }) {
             const on = board.idx === i + 1;
             return (
               <button key={i} data-on={on ? '1' : '0'} onClick={() => onIdx(i + 1)}
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[12.5px] font-medium tabular-nums ${on ? 'bg-[#c9a66b] text-[#1a1410]' : i < (board.start ?? 0) ? 'text-[#7d7266] hover:bg-white/10' : 'text-[#ddd3c4] hover:bg-white/10'}`}>{label}</button>
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[14px] num font-medium ${on ? 'bg-accent text-on-accent' : i < (board.start ?? 0) ? 'text-ink-3 hover:bg-surface-3' : 'text-ink-2 hover:bg-surface-3'}`}>{label}</button>
             );
           })}
         </div>
@@ -294,19 +294,19 @@ function ChatHeader({ api, study, onNew, onOpen }) {
   const [list, setList] = useState(null);
   useEffect(() => { if (open) api.studies().then(setList).catch(() => setList([])); }, [open]);
   return (
-    <div className="relative flex shrink-0 items-center gap-2 border-b border-[#2e2722] px-3 py-2">
-      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold uppercase tracking-wide text-[#e3c891]">{study?.title || 'New conversation'}</span>
-      <button onClick={() => setOpen((o) => !o)} className="tap shrink-0 rounded-lg px-2.5 text-[12.5px] font-semibold text-[#8f8374] hover:text-[#e3c891]">{open ? 'Close' : 'History'}</button>
-      <button onClick={() => { setOpen(false); onNew(); }} className="tap shrink-0 rounded-lg border border-[#c9a66b]/50 px-3 text-[12.5px] font-semibold text-[#e3c891] hover:bg-[#c9a66b]/10">New</button>
+    <div className="relative flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-ink">{study?.title || 'New conversation'}</span>
+      <button onClick={() => setOpen((o) => !o)} className="tap shrink-0 rounded-lg px-2.5 text-[14px] font-semibold text-ink-3 hover:text-ink">{open ? 'Close' : 'History'}</button>
+      <button onClick={() => { setOpen(false); onNew(); }} className="tap shrink-0 rounded-lg border border-line-2 px-3 text-[14px] font-semibold text-accent-2 hover:border-ink-3 hover:text-ink">New</button>
       {open && (
-        <div className="scroll-thin absolute inset-x-2 top-full z-10 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-[#3b332c] bg-[#1a1613] p-1.5 shadow-2xl">
-          {!list ? <p className="p-3 text-[13px] text-[#8f8374]">Loading…</p>
-            : !list.length ? <p className="p-3 text-[13px] text-[#8f8374]">No conversations yet.</p>
+        <div className="scroll-thin absolute inset-x-2 top-full z-10 mt-1 max-h-[60vh] overflow-y-auto rounded-xl border border-line-2 bg-surface-2 p-1.5 shadow-2xl">
+          {!list ? <p className="p-3 text-[13px] text-ink-3">Loading…</p>
+            : !list.length ? <p className="p-3 text-[13px] text-ink-3">No conversations yet.</p>
             : list.map((s) => (
               <button key={s.id} onClick={() => { setOpen(false); onOpen(s.id); }}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-white/5 ${study?.id === s.id ? 'bg-[#c9a66b]/10' : ''}`}>
-                <span className="min-w-0 flex-1 truncate text-[13.5px] text-[#ece4d8]">{s.title}</span>
-                <span className="shrink-0 text-[11.5px] tabular-nums text-[#6f655a]">{new Date(s.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-surface-2 ${study?.id === s.id ? 'bg-surface-3' : ''}`}>
+                <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{s.title}</span>
+                <span className="shrink-0 text-[13px] tabular-nums text-ink-3">{new Date(s.updated).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
               </button>
             ))}
         </div>
@@ -327,11 +327,11 @@ function Conversation({ study, pending, loadError, onAsk, onTag, activeTag, hasB
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={box} className="scroll-thin min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-        {loadError && <p className="text-[13px] text-[#e0646a]">{loadError}</p>}
+        {loadError && <p className="text-[13px] text-loss">{loadError}</p>}
         {!chat.length && !pending && (
           <div className="py-8 text-center">
-            <p className="font-display text-[24px] text-[#ddd3c4]">Ask your coach</p>
-            <p className="mx-auto mt-1.5 max-w-[36ch] text-[13.5px] leading-relaxed text-[#8f8374]">Openings, plans, what to study, or the position on the board. The coach shows its answer on the board, and checks every line with Stockfish first.</p>
+            <p className="text-[20px] font-semibold text-ink-2">Ask your coach</p>
+            <p className="mx-auto mt-1.5 max-w-[36ch] text-[14px] leading-relaxed text-ink-3">Openings, plans, what to study, or the position on the board. The coach shows its answer on the board, and checks every line with Stockfish first.</p>
           </div>
         )}
         {chat.map((msg, i) => msg.role === 'user'
@@ -348,26 +348,26 @@ function Conversation({ study, pending, loadError, onAsk, onTag, activeTag, hasB
             <div className="rise">
               {pending.logged.map((l, i) => <Logged key={i} l={l} />)}
               {pending.text && <CoachText text={pending.text} streaming />}
-              {pending.status && <p className="mt-1 flex items-center gap-2 text-[12.5px] text-[#a09382]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#c9a66b]" />{pending.status}</p>}
-              {pending.error && <p className="text-[13px] text-[#e0646a]">{pending.error}</p>}
+              {pending.status && <p className="mt-1 flex items-center gap-2 text-[14px] text-ink-3"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />{pending.status}</p>}
+              {pending.error && <p className="text-[13px] text-loss">{pending.error}</p>}
             </div>
           </>
         )}
       </div>
-      <div className="shrink-0 border-t border-[#2e2722] p-3">
+      <div className="shrink-0 border-t border-line p-3">
         <div className="scroll-thin mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
           {suggestions.slice(0, 4).map((s) => (
             <button key={s} disabled={!!pending} onClick={() => submit(s)}
-              className="tap shrink-0 rounded-full border border-[#3b332c] px-3 text-[12.5px] text-[#bfb3a2] transition hover:border-[#c9a66b]/60 hover:text-[#e3c891] disabled:opacity-40">{s}</button>
+              className="tap shrink-0 rounded-lg border border-line-2 px-3 text-[14px] text-ink-2 transition hover:border-ink-3 hover:text-ink disabled:opacity-40">{s}</button>
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); submit(text); }} className="flex items-end gap-2">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(text); } }}
             placeholder={pending ? 'Claude is answering…' : 'Ask about an opening, a plan, or the board'}
-            className="tap max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-[#3b332c] bg-[#1c1815] px-3.5 py-2.5 text-[15px] text-[#ece4d8] placeholder:text-[#6f655a] focus:border-[#c9a66b]/70 focus:outline-none" />
+            className="tap max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-[16px] text-ink placeholder:text-ink-3 focus:border-accent/70 focus:outline-none" />
           <button type="submit" disabled={!text.trim() || !!pending} aria-label="Send"
-            className="tap flex h-[44px] w-[44px] items-center justify-center rounded-xl bg-[#c9a66b] text-[#1a1410] transition hover:brightness-110 disabled:opacity-35">
+            className="tap flex h-[44px] w-[44px] items-center justify-center rounded-xl bg-accent text-on-accent transition hover:brightness-110 disabled:opacity-35">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
         </form>
@@ -379,11 +379,11 @@ function Conversation({ study, pending, loadError, onAsk, onTag, activeTag, hasB
 function NoCoach() {
   return (
     <div className="mx-auto max-w-[560px] px-5 py-16 text-center">
-      <p className="font-display text-[30px] text-[#f1e9dc]">The coach runs on your own computer</p>
-      <p className="mt-3 text-[14.5px] leading-relaxed text-[#a09382]">
+      <p className="text-[24px] font-bold tracking-[-0.02em] text-ink">The coach runs on your own computer</p>
+      <p className="mt-3 text-[14.5px] leading-relaxed text-ink-3">
         The Coach tab is a chat with Claude next to a board it can drive: ask for an opening, a plan or what to study, and it plays the lines out for you, each one checked with Stockfish. It needs the self-hosted version of BlunderFree and a Claude subscription.
       </p>
-      <a href={REPO_URL} className="tap mt-5 inline-flex items-center rounded-lg border border-[#c9a66b]/50 px-4 text-[13.5px] font-semibold text-[#e3c891] hover:bg-[#c9a66b]/10">How to run it</a>
+      <a href={REPO_URL} className="tap mt-5 inline-flex items-center rounded-lg border border-line-2 px-4 text-[14px] font-semibold text-accent-2 hover:border-ink-3 hover:text-ink">How to run it</a>
     </div>
   );
 }

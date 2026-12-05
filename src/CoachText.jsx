@@ -17,8 +17,8 @@ function Chip({ tag, active, onClick }) {
   if (tag.kind === 'arrows') {
     return (
       <button onClick={onClick}
-        className={`tap mx-0.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 align-middle text-[12.5px] font-medium transition-colors ${
-          active ? 'border-[#c9a66b] bg-[#c9a66b]/20 text-[#f1dfb8]' : 'border-[#c9a66b]/40 bg-[#c9a66b]/10 text-[#e3c891] hover:bg-[#c9a66b]/20'}`}>
+        className={`tap mx-0.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 align-middle text-[14px] font-medium transition-colors ${
+          active ? 'border-accent bg-accent/20 text-ink' : 'border-accent/40 bg-accent/10 text-accent-2 hover:bg-accent/20'}`}>
         <svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 11L10 2M5 2h5v5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         Show on board
       </button>
@@ -27,12 +27,12 @@ function Chip({ tag, active, onClick }) {
   return (
     <button onClick={onClick}
       className={`tap group my-1 flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
-        active ? 'border-[#c9a66b] bg-[#c9a66b]/15' : 'border-[#3b332c] bg-[#1c1815] hover:border-[#c9a66b]/60'}`}>
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#c9a66b] text-[#1a1410]">
+        active ? 'border-accent bg-accent/15' : 'border-line-2 bg-surface-2 hover:border-ink-3'}`}>
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="currentColor" /></svg>
       </span>
-      <span className="min-w-0 flex-1 truncate font-medium tabular-nums text-[13px] text-[#ece4d8]">{lineLabel(tag.fen, tag.moves)}</span>
-      {tag.eval?.text && <span className="shrink-0 rounded bg-black/30 px-1.5 py-0.5 text-[11.5px] font-semibold tabular-nums text-[#c9bfae]">{tag.eval.text}</span>}
+      <span className="min-w-0 flex-1 truncate num font-medium text-[13px] text-ink">{lineLabel(tag.fen, tag.moves)}</span>
+      {tag.eval?.text && <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[13px] num font-semibold text-ink-2">{tag.eval.text}</span>}
     </button>
   );
 }
@@ -40,14 +40,14 @@ function Chip({ tag, active, onClick }) {
 function inline(text, key) {
   return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
     part.startsWith('**') && part.endsWith('**')
-      ? <strong key={`${key}-${i}`} className="font-semibold text-[#f3e6cc]">{part.slice(2, -2)}</strong>
+      ? <strong key={`${key}-${i}`} className="font-semibold text-ink">{part.slice(2, -2)}</strong>
       : part);
 }
 
 export default function CoachText({ text, tags = [], activeTag, onTag, streaming }) {
   const paragraphs = String(text || '').split(/\n{2,}/).filter((p) => p.trim());
   return (
-    <div className={`space-y-2.5 text-[14px] leading-relaxed text-[#ddd3c4] ${streaming ? 'caret' : ''}`}>
+    <div className={`space-y-2.5 text-[16px] leading-relaxed text-ink-2 ${streaming ? 'caret' : ''}`}>
       {paragraphs.map((p, pi) => {
         // Hide half-written tags while streaming.
         const clean = p.replace(/\[\[(?!#)[^\]]*(\]\])?/g, '');

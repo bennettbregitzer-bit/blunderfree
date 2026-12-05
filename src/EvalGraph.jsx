@@ -21,7 +21,7 @@ export default function EvalGraph({ moves, startEval, ply, onJump, myColor, mome
   return (
     <div className="relative">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={click}
-        className="h-[56px] w-full cursor-pointer lg:h-[52px] overflow-visible rounded-md bg-[#1a1613]" role="slider"
+        className="h-[56px] w-full cursor-pointer lg:h-[52px] overflow-visible rounded-md bg-surface-2" role="slider"
         aria-label="Evaluation graph" aria-valuemin={0} aria-valuemax={n} aria-valuenow={ply}>
         <defs>
           <linearGradient id="g-area" x1="0" x2="0" y1="0" y2="1">
@@ -38,7 +38,7 @@ export default function EvalGraph({ moves, startEval, ply, onJump, myColor, mome
       <div className="pointer-events-none absolute inset-0">
         {moves.map((m, i) => (MARK.has(m.cls) || momentPlies.has(i + 1)) && (
           <span key={i}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#1a1613] ${m.color === myColor ? 'h-2.5 w-2.5' : 'h-1.5 w-1.5 opacity-70'}`}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-surface-2 ${m.color === myColor ? 'h-2.5 w-2.5' : 'h-1.5 w-1.5 opacity-70'}`}
             style={{ left: `${(xs(i + 1) / W) * 100}%`, top: `${(ys(m.evalAfter) / H) * 100}%`,
               background: MARK.has(m.cls) ? LABELS[m.cls].color : '#c9a66b' }} />
         ))}

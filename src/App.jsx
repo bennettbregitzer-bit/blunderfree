@@ -58,24 +58,24 @@ export default function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="z-20 shrink-0 border-b border-[#2e2722]/80 bg-[#0e0c0b]/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+      <header className="z-20 shrink-0 border-b border-line bg-canvas pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-3 px-4 lg:h-16 lg:px-6">
           <button onClick={() => go('/')} className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className={`font-display text-[24px] font-semibold tracking-tight text-[#f1e9dc] ${me?.coach ? 'hidden sm:inline' : ''}`}>{APP_NAME}</span>
+            <span className={`text-[19px] font-bold tracking-[-0.02em] text-ink ${me?.coach ? 'hidden sm:inline' : ''}`}>{APP_NAME}</span>
           </button>
           <nav className="ml-1 flex gap-1 lg:ml-4">
             {[['Games', !puzzleTab && !insights && !coachTab, '/'], ['Puzzles', !!puzzleTab, '/puzzles'], ['Insights', insights, '/insights'],
               ...(me?.coach ? [['Coach', !!coachTab, '/coach']] : [])].map(([label, on, to]) => (
-              <button key={label} onClick={() => go(to)} className={`tap rounded-lg px-2.5 text-[13px] font-semibold transition lg:px-3 ${on ? 'text-[#e3c891]' : 'text-[#7d7266] hover:text-[#ddd3c4]'}`}>{label}</button>
+              <button key={label} onClick={() => go(to)} aria-current={on ? 'page' : undefined} className={`tap relative rounded-lg px-2.5 text-[14px] font-semibold transition-colors duration-150 lg:px-3 ${on ? 'text-ink' : 'text-ink-3 hover:text-ink-2'}`}>{label}{on && <span className="absolute inset-x-2.5 -bottom-[9px] h-0.5 rounded bg-accent lg:-bottom-[13px] lg:inset-x-3" />}</button>
             ))}
           </nav>
-          <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{coachTab ? 'Ask anything. The coach plays it out on the board.' : insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
+          <span className="ml-auto hidden text-[13px] text-ink-3 lg:inline">{coachTab ? 'Ask anything. The coach plays it out on the board.' : insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? 'Arrow keys step through moves. Drag a piece to explore, F flips the board.' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
         </div>
       </header>
       <main ref={main} className="scroll-thin relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <PullIndicator pull={pull} busy={busy} dragging={dragging} />
-      <div style={pull ? { transform: `translateY(${pull}px)`, transition: dragging ? 'none' : 'transform .25s ease' } : { transition: 'transform .25s ease' }}>
+      <div className="h-full" style={pull ? { transform: `translateY(${pull}px)`, transition: dragging ? 'none' : 'transform .25s ease' } : { transition: 'transform .25s ease' }}>
       {!me ? null
         : coachTab ? <Coach api={api} me={me} go={go} id={coachTab[1]} />
         : puzzleTab ? <Puzzles api={api} me={me} go={go} tab={puzzleTab[1]} />

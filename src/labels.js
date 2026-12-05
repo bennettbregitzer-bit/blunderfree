@@ -7,12 +7,14 @@ export const LABELS = {
   excellent: { name: 'Excellent', color: '#9cbf6e', icon: 'check2' },
   good: { name: 'Good', color: '#8f9f7c', icon: 'check' },
   book: { name: 'Book', color: '#b08a5e', icon: 'book' },
-  forced: { name: 'Forced', color: '#857a6f', icon: 'arrow' },
+  forced: { name: 'Forced', color: '#857a6f', text: '#9a8b7c', icon: 'arrow' },
   inaccuracy: { name: 'Inaccuracy', color: '#e2b23e', glyph: '?!' },
   mistake: { name: 'Mistake', color: '#e5823a', glyph: '?' },
   miss: { name: 'Miss', color: '#e0646a', icon: 'x' },
-  blunder: { name: 'Blunder', color: '#cf3f3f', glyph: '??' },
+  blunder: { name: 'Blunder', color: '#cf3f3f', text: '#e8605a', glyph: '??' },
 };
+// The colour for text: two badge colours are too dark to read as text on the panels (WCAG AA).
+export const labelText = (cls) => LABELS[cls]?.text || LABELS[cls]?.color;
 export const ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 export const article = (cls) => (/^[aeiou]/i.test(LABELS[cls]?.name || '') ? 'an' : 'a');
 
@@ -30,7 +32,7 @@ export function badgeSvg(cls) {
   const l = LABELS[cls];
   if (!l) return '';
   const mark = l.icon ? ICONS[l.icon]
-    : `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" font-family="Inter Variable, Inter, system-ui, sans-serif" font-weight="800" font-size="${l.glyph.length > 1 ? 44 : 56}" letter-spacing="-3" fill="#fff">${l.glyph}</text>`;
+    : `<text x="50" y="53" text-anchor="middle" dominant-baseline="central" font-family="Hanken Grotesk Variable, system-ui, sans-serif" font-weight="800" font-size="${l.glyph.length > 1 ? 44 : 56}" letter-spacing="-3" fill="#fff">${l.glyph}</text>`;
   return `<circle cx="50" cy="52" r="46" fill="rgba(0,0,0,.35)"/><circle cx="50" cy="50" r="45" fill="${l.color}" stroke="rgba(0,0,0,.28)" stroke-width="3"/>${mark}`;
 }
 

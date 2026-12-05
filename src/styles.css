@@ -1,28 +1,35 @@
 @import "tailwindcss";
-@import "@fontsource/cormorant-garamond/500.css";
-@import "@fontsource/cormorant-garamond/600.css";
-@import "@fontsource/cormorant-garamond/500-italic.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
 @import "@lichess-org/chessground/assets/chessground.base.css";
 @import "@lichess-org/chessground/assets/chessground.cburnett.css";
 
+/* Material: a walnut tournament board under a reading lamp. Every neutral is tinted toward the
+   board's walnut hue; text tiers are checked for WCAG AA (4.5:1) on every surface they sit on.
+   One accent, the board's last-move gold: it means "this move" or "active", nothing else.
+   Win, loss and warn are functional, and the move-label colors live in labels.js. */
 @theme {
-  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --font-display: "Cormorant Garamond", Georgia, serif;
-  --color-ink: #0e0c0b;
-  --color-panel: #151210;
-  --color-panel-2: #1c1815;
-  --color-panel-3: #241f1b;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-canvas: #0e0c0b;
+  --color-surface: #151210;
+  --color-surface-2: #1c1815;
+  --color-surface-3: #241f1b;
   --color-line: #2e2722;
   --color-line-2: #3b332c;
-  --color-bone: #ede5d8;
-  --color-muted: #a09382;
-  --color-faint: #6f655a;
-  --color-brass: #c9a66b;
-  --color-brass-2: #e3c891;
+  --color-ink: #ede5d8;     /* headings, primary text: 14:1 on surface-2 */
+  --color-ink-2: #d4cabb;   /* reading text: 10:1 */
+  --color-ink-3: #9a8d7d;   /* secondary text, labels, placeholders: 4.8:1 on surface-3 */
+  --color-accent: #c9a66b;
+  --color-accent-2: #e3c891; /* accent as text */
+  --color-on-accent: #1a1410;
   --color-win: #8dbb5a;
-  --color-loss: #cf5050;
-  --color-draw: #a09382;
+  --color-win-2: #b5d98d;
+  --color-on-win: #14200b;
+  --color-loss: #e0646a;
+  --color-warn: #e2b23e;
+  --color-piece-white: #ece4d6;
+  --color-piece-black: #2b2420;
 }
 
 :root {
@@ -30,12 +37,13 @@
   --target: 32px;
   --sq-light: #ddcdb2;
   --sq-dark: #8a6a4f;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 @media (pointer: coarse) {
   :root { --target: 44px; }
 }
 
-html, body { background: var(--color-ink); color: var(--color-bone); }
+html, body { background: var(--color-canvas); color: var(--color-ink); }
 /* Feel like an app, not a page (the TrainOS recipe): the page itself never moves, so iOS has
    nothing to rubber-band. The header stays put and only <main> scrolls. */
 html { height: 100%; overflow: hidden; }
@@ -50,26 +58,24 @@ body {
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv11", "ss01";
-  background:
-    radial-gradient(1200px 600px at 20% -10%, rgba(201, 166, 107, 0.07), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(120, 80, 50, 0.08), transparent 60%),
-    var(--color-ink);
-  background-attachment: fixed;
+  font-size: 16px;
 }
 #root { height: 100%; }
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
 button { -webkit-user-select: none; user-select: none; }
 ::selection { background: rgba(201, 166, 107, 0.35); }
+/* Numbers: evals, accuracy, ratings, clocks, move numbers. Mono, every digit the same width. */
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+/* Every button answers a press. */
+button:not(:disabled) { transition-timing-function: var(--ease-out); }
+button:not(:disabled):active { transform: scale(0.97); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 .tap { min-height: var(--target); min-width: var(--target); }
-.hairline { border-color: var(--color-line); }
-.grain::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: .05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
-}
 .scroll-thin { scrollbar-width: thin; scrollbar-color: var(--color-line-2) transparent; }
 
-/* Board: walnut and bone, brass highlights. */
+/* Board: walnut and bone, last-move gold. */
 .rr-board cg-board {
   background-color: var(--sq-dark);
   background-image: conic-gradient(var(--sq-dark) 0 90deg, var(--sq-light) 90deg 180deg, var(--sq-dark) 180deg 270deg, var(--sq-light) 270deg);
@@ -82,15 +88,17 @@ button { -webkit-user-select: none; user-select: none; }
 .rr-board cg-board square.move-dest { background: radial-gradient(rgba(20, 15, 10, .32) 19%, transparent 20%); }
 .rr-board cg-board square.oc.move-dest { background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 15, 10, .32) 80%); }
 .rr-board cg-board square.check { background: radial-gradient(ellipse at center, rgba(230, 60, 50, .9) 0%, rgba(200, 40, 30, .5) 35%, transparent 75%); }
-/* Letters and numbers on the board, each in the opposite color of the square it sits on. */
-.rr-board { --coord-on-light: #5e432d; --coord-on-dark: #f6ecdb; }
+.rr-board { --coord-on-light: #5e432d; --coord-on-dark: #fffaf0; }
 .rr-board coords { font-family: var(--font-sans); font-weight: 700; font-size: 13px; opacity: 1 !important; }
+/* Letters and numbers sit on alternating squares, so they alternate colour: dark on the bone squares
+   (5.8:1), near white on the walnut squares (4.9:1). impeccable reports these as low contrast because it
+   reads the board's base colour, not the checkerboard drawn over it: a known false positive. */
 .rr-board coords coord { color: var(--coord-on-light) !important; opacity: 1; }
 .rr-board coords coord:nth-child(odd) { color: var(--coord-on-dark) !important; }
 .rr-board .orientation-black coords coord { color: var(--coord-on-dark) !important; }
 .rr-board .orientation-black coords coord:nth-child(odd) { color: var(--coord-on-light) !important; }
 /* chessground shifts the file letters 24px right, which pokes past a full-width board on a phone. */
-.rr-board coords.files { left: 0; }
+.rr-board coords.files { left: 0; bottom: 1px; text-transform: none; }
 .rr-board coords.files coord { text-align: right; padding-right: 3px; }
 .rr-board .cg-custom-svgs { overflow: visible; }
 .rr-board .cg-custom-svgs svg { overflow: visible; }
@@ -98,15 +106,18 @@ button { -webkit-user-select: none; user-select: none; }
 
 /* Streaming caret for the coach. */
 @keyframes blink { 50% { opacity: 0; } }
-.caret::after { content: ""; display: inline-block; width: .5ch; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--color-brass); animation: blink 1s steps(1) infinite; }
+.caret::after { content: ""; display: inline-block; width: .5ch; height: 1em; margin-left: 2px; vertical-align: -2px; background: var(--color-accent); animation: blink 1s steps(1) infinite; }
 
 @keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 .shimmer {
-  background: linear-gradient(90deg, transparent, rgba(201, 166, 107, .18), transparent) var(--color-panel-2);
+  background: linear-gradient(90deg, transparent, rgba(237, 229, 216, .06), transparent) var(--color-surface-2);
   background-size: 200% 100%; animation: shimmer 1.8s linear infinite;
 }
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.rise { animation: rise .35s ease-out both; }
+/* Content arrives by sliding a few pixels, never from invisible, so nothing is blank if the animation stalls. */
+@keyframes rise { from { opacity: .6; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .22s var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
   .rise, .shimmer, .caret::after { animation: none; }
+  button:not(:disabled):active { transform: none; }
+  * { transition-duration: 0s !important; }
 }

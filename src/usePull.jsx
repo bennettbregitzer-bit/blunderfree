@@ -65,8 +65,8 @@ export function PullIndicator({ pull, busy, dragging }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center"
       style={{ transform: `translateY(${pull - 40}px)`, transition: dragging ? 'none' : 'transform .25s ease', opacity: Math.min(1, pull / PULL_AT) }}>
-      <div className={`flex h-9 w-9 items-center justify-center rounded-full bg-[#1c1815] ring-1 ${ready || busy ? 'ring-[#c9a66b]/70' : 'ring-[#3b332c]'} shadow-lg`}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ready || busy ? '#e3c891' : '#8f8374'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
+      <div className={`flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 ring-1 ${ready || busy ? 'ring-accent/70' : 'ring-line-2'} shadow-lg`}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={ready || busy ? '#e3c891' : '#9a8d7d'} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"
           className={busy ? 'animate-spin' : ''} style={busy ? undefined : { transform: `rotate(${pull * 3}deg)` }}>
           <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" />
         </svg>
