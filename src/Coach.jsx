@@ -186,7 +186,7 @@ export default function Coach({ api, me, go, id }) {
   if (!me.coach) return <NoCoach />;
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] max-w-[1500px] flex-col gap-2 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 lg:h-[calc(100dvh-64px)] lg:flex-row lg:gap-5 lg:px-6 lg:pb-5 lg:pt-3">
+    <div className="mx-auto flex h-full max-w-[1500px] flex-col gap-2 px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2 lg:flex-row lg:gap-5 lg:px-6 lg:pb-5 lg:pt-3">
       {/* Phone: one screen tall, the chat or the board. */}
       {!wide && (
         <div className="flex shrink-0 gap-1 rounded-xl bg-[#151210] p-1 ring-1 ring-[#2e2722]">

@@ -204,7 +204,7 @@ export default function Review({ id, go, api, me: who }) {
   };
 
   return (
-    <div className="mx-auto flex max-w-[1500px] flex-col gap-5 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:h-[calc(100dvh-64px)] lg:flex-row lg:px-6 lg:pb-5">
+    <div className="mx-auto flex max-w-[1500px] flex-col gap-5 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lg:h-full lg:flex-row lg:px-6 lg:pb-5">
       {/* Board column */}
       <section className="flex min-w-0 flex-col gap-2.5 lg:h-full lg:w-[min(calc(100dvh-340px),calc(100vw-560px))] lg:shrink-0">
         <PlayerStrip p={player(top)} />

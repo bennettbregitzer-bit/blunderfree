@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import GameList from './GameList.jsx';
 import Review from './Review.jsx';
 import Welcome from './Welcome.jsx';
@@ -8,6 +8,7 @@ import Coach from './Coach.jsx';
 import { backend } from './backend/index.js';
 import { saveProfile } from './backend/browser.js';
 import { APP_NAME } from '../core/brand.mjs';
+import { standalone } from './appFeel.js';
 
 export default function App() {
   const [path, setPath] = useState(location.pathname);
@@ -20,7 +21,14 @@ export default function App() {
     backend().then(async (b) => { setApi(b); setMe(await b.me()); });
     return () => window.removeEventListener('popstate', onPop);
   }, []);
-  const go = (p, { keepScroll = false } = {}) => { history.pushState(null, '', p); setPath(p); if (!keepScroll) window.scrollTo(0, 0); };
+  const main = useRef(null);
+  // From the home screen there is no back button to go back with, so pages replace each other
+  // (like TrainOS); in a browser tab they stack, so Back works.
+  const go = (p, { keepScroll = false } = {}) => {
+    history[standalone ? 'replaceState' : 'pushState'](null, '', p);
+    setPath(p);
+    if (!keepScroll) main.current?.scrollTo(0, 0);
+  };
   const gameId = path.match(/^\/game\/([\w-]+)/)?.[1];
   const puzzleTab = path.match(/^\/puzzles(?:\/(\w+))?/);
   const insights = path.startsWith('/insights');
@@ -29,8 +37,8 @@ export default function App() {
   const onSave = async (p) => { saveProfile(p); setMe(await api.me()); setEditing(false); };
 
   return (
-    <>
-      <header className="sticky top-0 z-20 border-b border-[#2e2722]/80 bg-[#0e0c0b]/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <div className="flex h-full flex-col">
+      <header className="z-20 shrink-0 border-b border-[#2e2722]/80 bg-[#0e0c0b]/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-3 px-4 lg:h-16 lg:px-6">
           <button onClick={() => go('/')} className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
@@ -45,6 +53,7 @@ export default function App() {
           <span className="ml-auto hidden text-[12px] text-[#5c534a] lg:inline">{coachTab ? 'Ask anything. The coach plays it out on the board.' : insights ? 'Patterns across your games.' : puzzleTab ? 'Puzzles from your own games and the Lichess puzzle database.' : gameId ? '← → to step · drag a piece to explore · F to flip' : me?.coach ? 'Stockfish labels every move. Claude explains.' : 'Stockfish labels every move, in your browser.'}</span>
         </div>
       </header>
+      <main ref={main} className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {!me ? null
         : coachTab ? <Coach api={api} me={me} go={go} id={coachTab[1]} />
         : puzzleTab ? <Puzzles api={api} me={me} go={go} tab={puzzleTab[1]} />
@@ -52,6 +61,7 @@ export default function App() {
         : needsProfile || editing ? <Welcome profile={me.profile} onSave={onSave} onCancel={editing ? () => setEditing(false) : null} />
         : gameId ? <Review key={gameId} id={gameId} go={go} api={api} me={me} />
         : <GameList go={go} api={api} me={me} onAccounts={me.mode === 'browser' ? () => setEditing(true) : null} />}
-    </>
+      </main>
+    </div>
   );
 }

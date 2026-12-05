@@ -26,7 +26,7 @@ export default function Welcome({ profile, onSave, onCancel }) {
 
   const field = 'tap w-full rounded-xl border border-[#3b332c] bg-[#1c1815] px-3.5 text-[16px] text-[#ece4d8] placeholder:text-[#6f655a] focus:border-[#c9a66b]/70 focus:outline-none';
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-64px)] max-w-[560px] flex-col justify-center px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8">
+    <div className="mx-auto flex min-h-full max-w-[560px] flex-col justify-center px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8">
       <p className="text-[11px] font-bold uppercase tracking-[.2em] text-[#c9a66b]">Free game review</p>
       <h1 className="mt-2 font-display text-[46px] leading-[1.02] text-[#f1e9dc] lg:text-[58px]">{onCancel ? 'Your accounts' : `Welcome to ${APP_NAME}`}</h1>
       {!onCancel && <p className="mt-3 text-[15px] leading-relaxed text-[#a09382]">{APP_TAGLINE}</p>}
