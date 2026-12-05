@@ -71,3 +71,22 @@ test('classifier: best, blunder, book and forced labels', () => {
   assert.deepEqual(moves.map((m) => m.cls), ['book', 'book', 'blunder']);
   assert.equal(opening.name, 'King Pawn');
 });
+
+test('coach tab tags: start, jump form, here, arrows, and illegal lines reported', async () => {
+  const { resolveStudyTags, START_FEN } = await import('../core/lines.mjs');
+  const engine = { analyse: async () => [{ cp: 30, pv: ['g1f3'] }] };
+  const book = buildBook(['eco\tname\tpgn\nB12\tCaro-Kann Defense: Advance Variation\t1. e4 c6 2. d4 d5 3. e5']);
+  const here = '8/8/8/8/8/5k2/8/4K2R w K - 0 1';
+  const r = await resolveStudyTags(
+    'A [[line start: e4 c6]] B [[line start e4 c6 d4 d5: e5 Bf5]] C [[line here: Rh3+]] D [[arrows start e4: e7e5 d5]] E [[line start e4: e4]]',
+    { hereFen: here, engine, book });
+  assert.equal(r.tags.length, 4);
+  assert.equal(r.tags[0].root, START_FEN);
+  assert.deepEqual(r.tags[1].prefix.map((m) => m.san), ['e4', 'c6', 'd4', 'd5']);
+  assert.deepEqual(r.tags[1].moves.map((m) => m.san), ['e5', 'Bf5']);
+  assert.equal(r.tags[1].opening.name, 'Caro-Kann Defense: Advance Variation');
+  assert.equal(r.tags[2].root, here);
+  assert.equal(r.tags[3].shapes.length, 2);
+  assert.equal(r.problems.length, 1);
+  assert.match(r.problems[0], /"e4" is illegal/);
+});

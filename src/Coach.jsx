@@ -10,6 +10,15 @@ import { Controls, UserBubble, Logged } from './Review.jsx';
 import { START_FEN } from '../core/lines.mjs';
 import { REPO_URL } from '../core/brand.mjs';
 
+function playSans(fen, sans) {
+  const c = new Chess(fen);
+  const out = [];
+  for (const san of sans) {
+    try { const m = c.move(san); out.push({ san: m.san, uci: m.lan, fen: c.fen() }); } catch { break; }
+  }
+  return out;
+}
+
 const fresh = (root = START_FEN) => ({ root, moves: [], idx: 0, source: 'explore' });
 const isMobile = () => window.matchMedia('(max-width: 1023px)').matches;
 // "as Black" turns the board around; a message naming only White turns it back.
@@ -43,8 +52,8 @@ export default function Coach({ api, me, go, id }) {
       // Reopening a conversation puts its last line back on the board.
       const side = [...s.chat].reverse().map((m) => m.role === 'user' && sideOf(m.text)).find(Boolean);
       if (side) setOrientation(side);
-      const last = [...s.chat].reverse().find((m) => m.role === 'coach' && m.tags?.length);
-      if (last) showTag(last.tags[0], { scroll: false });
+      const i = s.chat.findLastIndex((m) => m.role === 'coach' && m.tags?.length);
+      if (i >= 0) showTag(s.chat[i].tags[0], { scroll: false, from: s.chat[i - 1]?.board });
     }).catch((e) => live && setLoadError(e.message));
     return () => { live = false; };
   }, [id]);
@@ -102,9 +111,15 @@ export default function Coach({ api, me, go, id }) {
     setBoard({ root: board.root, moves: [...kept, mv], idx: kept.length + 1, source: 'explore' });
   };
 
-  const showTag = (tag, { scroll = true } = {}) => {
-    const prefix = tag.prefix || [];
-    setBoard({ root: tag.root, moves: [...prefix, ...(tag.moves || [])], idx: prefix.length, start: prefix.length,
+  // from: the board the question was asked about. A "here" line from a position reached from the
+  // start keeps those moves in front of it, so the opening's name and the move numbers carry on.
+  const showTag = (tag, { scroll = true, from } = {}) => {
+    let root = tag.root, prefix = tag.prefix || [];
+    if (root !== START_FEN && from?.fen === root && from.moves?.length) {
+      const path = playSans(START_FEN, from.moves);
+      if (path.length === from.moves.length && path.at(-1).fen === root) { root = START_FEN; prefix = [...path, ...prefix]; }
+    }
+    setBoard({ root, moves: [...prefix, ...(tag.moves || [])], idx: prefix.length, start: prefix.length,
       source: 'coach', tag, shapes: tag.shapes, autoplay: tag.kind === 'line' });
     if (scroll && isMobile()) window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -139,7 +154,7 @@ export default function Coach({ api, me, go, id }) {
           if (isNew) go(`/coach/${e.id}`, { keepScroll: true });
           if (side) setOrientation(side);
           // The coach drives the board: its first line or arrows go up straight away.
-          if (e.message.tags?.length) showTag(e.message.tags[0], { scroll: false });
+          if (e.message.tags?.length) showTag(e.message.tags[0], { scroll: false, from: boardNow });
         }
         if (e.type === 'error') setPending((p) => p && { ...p, error: e.error, status: null });
       });
@@ -283,7 +298,7 @@ function Conversation({ study, pending, loadError, onAsk, onTag, activeTag, hasB
           : (
             <div key={i} className="rise">
               {(msg.logged || []).map((l, j) => <Logged key={j} l={l} />)}
-              <CoachText text={msg.text} tags={msg.tags} activeTag={activeTag} onTag={onTag} />
+              <CoachText text={msg.text} tags={msg.tags} activeTag={activeTag} onTag={(t) => onTag(t, { from: chat[i - 1]?.board })} />
             </div>
           ))}
         {pending && (

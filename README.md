@@ -36,6 +36,7 @@ The self-hosted version adds:
 
 - **An AI coach** (Claude, through Claude Code, on your own subscription: no API key, no per-question cost). It writes a summary and a lesson for each game, a one-line "why" for every move, and answers questions about any position, drawing its answers on the board as lines and arrows.
 - **Honesty guardrails.** Language models get chess wrong. The coach never states a line from memory: it has to check every line with Stockfish and a legality checker before writing it, and the server checks every line again before showing it. A line that fails goes back to the coach once to fix; if it still fails, it is removed.
+- **A Coach tab.** An open chat with the coach next to a board it drives, not tied to any game. Ask for an opening you can play every game, a plan, or what to study, and it plays the lines out on the board: the first one plays by itself, the rest are buttons. It knows the openings you actually play and how you score with them, names every opening from the Lichess opening list, and checks every line with Stockfish first. Set up any position (paste a FEN) or move pieces and ask about the board. Conversations are saved.
 - **A notebook.** Say "log that" and the coach adds a lesson or pattern to `LOG.md`. It reads your recent notebook and your player profile before every game, so it can say "this is the third game in a row you threw a winning position".
 - **Background reviews.** Every 3 minutes it checks for games you finished in the last 24 hours and reviews them, so a game is ready before you open it.
 
@@ -67,12 +68,12 @@ A move is judged by how much of your winning chance it gives up (expected points
 | `core/` | Shared by the website and the server: move labels (`classify.mjs`), the review pass, chess.com and Lichess fetching, board tags and the line checker |
 | `src/` | The site (React, Tailwind, the Lichess chessground board). `src/backend/` picks the backend: a self-hosted server if one answers, otherwise everything in the browser (add `?browser` to force it) |
 | `server/` | The self-hosted server: native Stockfish over UCI, the coach, background reviews, the coach's two tools (`check.mjs`, `log.mjs`) |
-| `coach/COACH.md` | The coach's instructions. Put your own `COACH.md` in your home folder to override it |
+| `coach/COACH.md`, `coach/STUDY.md` | The coach's instructions for game reviews and for the Coach tab. Put your own copy of either in your home folder to override it |
 | `public/engine/` | Stockfish 19 lite compiled to WebAssembly ([stockfish.js](https://github.com/nmrugg/stockfish.js), GPL-3.0) |
 | `public/openings/` | Opening names from [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings) (CC0) |
 | `public/puzzles/` | Puzzles from the Lichess puzzle database (CC0), one file per 100 rating points |
 
-`npm test` runs the unit tests (labels, sacrifices, board tags, the line checker, puzzles, insights). `npm run dev` serves the site with live reload on port 5178.
+`npm test` runs the unit tests (labels, sacrifices, board tags in reviews and the Coach tab, the line checker, puzzles, insights). `npm run dev` serves the site with live reload on port 5178.
 
 ## Not affiliated
 
