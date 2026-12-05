@@ -5,8 +5,14 @@ const SHOW = new Set(['brilliant', 'great', 'best', 'book', 'inaccuracy', 'mista
 
 export default function MoveList({ moves, ply, onJump, myColor }) {
   const box = useRef(null);
+  // Keep the current move in view by scrolling the list only. scrollIntoView would also scroll
+  // the page, which on a phone yanks the board off screen on every step.
   useEffect(() => {
-    box.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' });
+    const el = box.current, row = el?.querySelector('[data-current="true"]');
+    if (!row) return;
+    const top = row.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
+    if (top < el.scrollTop) el.scrollTo({ top: top - 8 });
+    else if (top + row.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTo({ top: top + row.offsetHeight - el.clientHeight + 8 });
   }, [ply]);
   const rows = [];
   for (let i = 0; i < moves.length; i += 2) rows.push([moves[i], moves[i + 1]]);
@@ -19,7 +25,7 @@ export default function MoveList({ moves, ply, onJump, myColor }) {
     </button>
   );
   return (
-    <div ref={box} className="scroll-thin overflow-y-auto pr-1">
+    <div ref={box} className="scroll-thin max-h-[360px] overflow-y-auto pr-1 lg:h-full lg:max-h-none">
       {rows.map(([w, b], i) => (
         <div key={i} className={`grid grid-cols-[2.2rem_1fr_1fr] items-center gap-1 rounded-md ${i % 2 ? '' : 'bg-white/[0.02]'}`}>
           <span className="pl-2 text-[12px] tabular-nums text-[#6f655a]">{i + 1}.</span>
