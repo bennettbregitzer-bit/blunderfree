@@ -35,7 +35,13 @@ export default function Coach({ api, me, go, id }) {
     if (!id) { setStudy(null); setLoadError(null); return; }
     if (study?.id === id) return;
     let live = true;
-    api.study(id).then((s) => live && (setStudy(s), setLoadError(null))).catch((e) => live && setLoadError(e.message));
+    api.study(id).then((s) => {
+      if (!live) return;
+      setStudy(s); setLoadError(null);
+      // Reopening a conversation puts its last line back on the board.
+      const last = [...s.chat].reverse().find((m) => m.role === 'coach' && m.tags?.length);
+      if (last) showTag(last.tags[0], { scroll: false });
+    }).catch((e) => live && setLoadError(e.message));
     return () => { live = false; };
   }, [id]);
 
@@ -175,7 +181,13 @@ function MoveStrip({ board, live, onIdx, onReset, onFen }) {
   const [, turn, , , , full] = board.root.split(' ');
   let n = Number(full) || 1, white = turn === 'w';
   const strip = useRef(null);
-  useEffect(() => { strip.current?.querySelector('[data-on="1"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [board.idx, board.moves.length]);
+  // Keep the current move in view. Scrolls the strip only: scrollIntoView would also move the page.
+  useEffect(() => {
+    const s = strip.current, el = s?.querySelector('[data-on="1"]');
+    if (!el) return;
+    const left = el.getBoundingClientRect().left - s.getBoundingClientRect().left + s.scrollLeft;
+    if (left < s.scrollLeft || left + el.offsetWidth > s.scrollLeft + s.clientWidth) s.scrollTo({ left: left - s.clientWidth / 2, behavior: 'smooth' });
+  }, [board.idx, board.moves.length]);
   const submitFen = (e) => {
     e.preventDefault();
     try { new Chess(fenText.trim()); onFen(fenText.trim()); setFenOpen(false); setFenText(''); setFenError(null); }

@@ -42,4 +42,4 @@ Kinds: `lesson` (a rule to play by), `pattern` (a mistake that keeps happening),
 
 ## Style
 
-Short. Plain English, a colleague not a textbook. Under 150 words unless they asked for a repertoire or a plan, then up to 300. Pitch it to their rating: name the idea plainly first, the jargon second if at all. No em dashes or en dashes: use commas, colons, periods. No headings. Markdown bold is fine for a key move or name.
+Short. Plain English, a colleague not a textbook. Under 150 words unless they asked for a repertoire or a plan, then up to 300. Pitch it to their rating: name the idea plainly first, the jargon second if at all. US spelling. No em dashes or en dashes: use commas, colons, periods. No headings. Markdown bold is fine for a key move or name.
